@@ -7,7 +7,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import com.ibrohimapk3.roomplanner.core.ui.detectEditorCanvasGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -77,6 +76,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ibrohimapk3.roomplanner.core.drawing.RoomCanvasRenderer.drawAdaptiveGrid
 import com.ibrohimapk3.roomplanner.core.drawing.RoomCanvasRenderer.drawRoomScene
+import com.ibrohimapk3.roomplanner.core.ui.detectEditorCanvasGestures
 import com.ibrohimapk3.roomplanner.core.ui.formatMeters
 import com.ibrohimapk3.roomplanner.domain.geometry.GeometryEngine
 import com.ibrohimapk3.roomplanner.domain.model.ConstraintSeverity
@@ -283,12 +283,16 @@ fun RoomEditorScreen(
                                 Icons.Outlined.WarningAmber,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
-                                tint = if (hasError) MaterialTheme.colorScheme.error else Color(0xFFB45309)
+                                tint = if (hasError) MaterialTheme.colorScheme.error else Color(
+                                    0xFFB45309
+                                )
                             )
                             Text(
                                 text = "${state.warnings.size} предупр.",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (hasError) MaterialTheme.colorScheme.onErrorContainer else Color(0xFF92400E)
+                                color = if (hasError) MaterialTheme.colorScheme.onErrorContainer else Color(
+                                    0xFF92400E
+                                )
                             )
                         }
                     }
@@ -334,19 +338,31 @@ fun RoomEditorScreen(
                             onClick = { viewModel.zoomBy(1.25f) },
                             modifier = Modifier.size(38.dp)
                         ) {
-                            Icon(Icons.Outlined.ZoomIn, contentDescription = "Приблизить", modifier = Modifier.size(19.dp))
+                            Icon(
+                                Icons.Outlined.ZoomIn,
+                                contentDescription = "Приблизить",
+                                modifier = Modifier.size(19.dp)
+                            )
                         }
                         FilledTonalIconButton(
                             onClick = { viewModel.zoomBy(0.8f) },
                             modifier = Modifier.size(38.dp)
                         ) {
-                            Icon(Icons.Outlined.ZoomOut, contentDescription = "Отдалить", modifier = Modifier.size(19.dp))
+                            Icon(
+                                Icons.Outlined.ZoomOut,
+                                contentDescription = "Отдалить",
+                                modifier = Modifier.size(19.dp)
+                            )
                         }
                         FilledTonalIconButton(
                             onClick = { viewModel.fitToScreen(canvasSize) },
                             modifier = Modifier.size(38.dp)
                         ) {
-                            Icon(Icons.Outlined.CenterFocusStrong, contentDescription = "Вписать комнату", modifier = Modifier.size(19.dp))
+                            Icon(
+                                Icons.Outlined.CenterFocusStrong,
+                                contentDescription = "Вписать комнату",
+                                modifier = Modifier.size(19.dp)
+                            )
                         }
                     }
                 }
@@ -368,7 +384,12 @@ fun RoomEditorScreen(
                             shadowElevation = 4.dp
                         ) {
                             Row(
-                                modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                                modifier = Modifier.padding(
+                                    start = 14.dp,
+                                    end = 6.dp,
+                                    top = 6.dp,
+                                    bottom = 6.dp
+                                ),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
@@ -456,7 +477,9 @@ fun RoomEditorScreen(
                                 Icon(
                                     Icons.Outlined.WarningAmber,
                                     contentDescription = null,
-                                    tint = if (isError) MaterialTheme.colorScheme.error else Color(0xFFB45309),
+                                    tint = if (isError) MaterialTheme.colorScheme.error else Color(
+                                        0xFFB45309
+                                    ),
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
