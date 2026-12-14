@@ -1,6 +1,10 @@
 package com.ibrohimapk3.roomplanner.presentation.room_editor
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import com.ibrohimapk3.roomplanner.core.ui.detectEditorCanvasGestures
@@ -23,6 +27,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.CenterFocusStrong
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.GridOn
 import androidx.compose.material.icons.outlined.PanTool
@@ -256,7 +261,7 @@ fun RoomEditorScreen(
                     )
                 }
 
-                // Компактная плашка предупреждений сверху
+                // Верхний левый угол: предупреждения
                 if (state.warnings.isNotEmpty()) {
                     val hasError = state.warnings.any { it.severity == ConstraintSeverity.ERROR }
                     Surface(
@@ -289,82 +294,140 @@ fun RoomEditorScreen(
                     }
                 }
 
-                // Плашка масштаба и режимов в правом верхнем углу
-                Row(
+                // Правый верхний угол: переключатели режимов и кнопки масштаба
+                Column(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    EditorToggleIconButton(
-                        selected = state.isPanMode,
-                        onClick = viewModel::togglePanMode,
-                        icon = Icons.Outlined.PanTool,
-                        contentDescription = "Перемещение поля"
-                    )
-                    EditorToggleIconButton(
-                        selected = state.snapToGrid,
-                        onClick = viewModel::toggleSnapToGrid,
-                        icon = Icons.Outlined.GridOn,
-                        contentDescription = "Привязка к сетке"
-                    )
-                    EditorToggleIconButton(
-                        selected = state.showDimensions,
-                        onClick = viewModel::toggleDimensions,
-                        icon = Icons.Outlined.Straighten,
-                        contentDescription = "Размеры стен"
-                    )
-                    EditorToggleIconButton(
-                        selected = state.isMultiSelectEnabled,
-                        onClick = viewModel::toggleMultiSelect,
-                        icon = Icons.Outlined.SelectAll,
-                        contentDescription = "Мультивыбор"
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        EditorToggleIconButton(
+                            selected = state.isPanMode,
+                            onClick = viewModel::togglePanMode,
+                            icon = Icons.Outlined.PanTool,
+                            contentDescription = "Перемещение поля"
+                        )
+                        EditorToggleIconButton(
+                            selected = state.snapToGrid,
+                            onClick = viewModel::toggleSnapToGrid,
+                            icon = Icons.Outlined.GridOn,
+                            contentDescription = "Привязка к сетке"
+                        )
+                        EditorToggleIconButton(
+                            selected = state.showDimensions,
+                            onClick = viewModel::toggleDimensions,
+                            icon = Icons.Outlined.Straighten,
+                            contentDescription = "Размеры стен"
+                        )
+                        EditorToggleIconButton(
+                            selected = state.isMultiSelectEnabled,
+                            onClick = viewModel::toggleMultiSelect,
+                            icon = Icons.Outlined.SelectAll,
+                            contentDescription = "Мультивыбор"
+                        )
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilledTonalIconButton(
+                            onClick = { viewModel.zoomBy(1.25f) },
+                            modifier = Modifier.size(38.dp)
+                        ) {
+                            Icon(Icons.Outlined.ZoomIn, contentDescription = "Приблизить", modifier = Modifier.size(19.dp))
+                        }
+                        FilledTonalIconButton(
+                            onClick = { viewModel.zoomBy(0.8f) },
+                            modifier = Modifier.size(38.dp)
+                        ) {
+                            Icon(Icons.Outlined.ZoomOut, contentDescription = "Отдалить", modifier = Modifier.size(19.dp))
+                        }
+                        FilledTonalIconButton(
+                            onClick = { viewModel.fitToScreen(canvasSize) },
+                            modifier = Modifier.size(38.dp)
+                        ) {
+                            Icon(Icons.Outlined.CenterFocusStrong, contentDescription = "Вписать комнату", modifier = Modifier.size(19.dp))
+                        }
+                    }
                 }
 
-                // Кнопки масштабирования в правом нижнем углу рабочей области
-                Column(
+                // Подсказка размещения снизу над панелью «Мебель / Элементы» (исчезает при выборе объекта)
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = state.pendingPlacement != null && state.selectedIds.isEmpty(),
+                    enter = slideInVertically(initialOffsetY = { it / 2 }) + fadeIn(),
+                    exit = slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut(),
                     modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
                 ) {
-                    FilledTonalIconButton(onClick = { viewModel.zoomBy(1.25f) }) {
-                        Icon(Icons.Outlined.ZoomIn, contentDescription = "Приблизить")
-                    }
-                    FilledTonalIconButton(onClick = { viewModel.zoomBy(0.8f) }) {
-                        Icon(Icons.Outlined.ZoomOut, contentDescription = "Отдалить")
-                    }
-                    FilledTonalIconButton(onClick = { viewModel.fitToScreen(canvasSize) }) {
-                        Icon(Icons.Outlined.CenterFocusStrong, contentDescription = "Вписать комнату")
+                    state.pendingPlacement?.let { pending ->
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            tonalElevation = 4.dp,
+                            shadowElevation = 4.dp
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Нажмите на пустой холст: ${pending.displayName}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                IconButton(
+                                    onClick = viewModel::cancelPendingPlacement,
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Close,
+                                        contentDescription = "Отменить размещение",
+                                        modifier = Modifier.size(18.dp),
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
-            }
 
-            // Панель свойств выбранного объекта
-            if (state.selectedIds.isNotEmpty()) {
-                SelectedObjectPropertiesPanel(
-                    selectedCount = state.selectedIds.size,
-                    selectedFurniture = state.primarySelectedFurniture,
-                    selectedElement = state.primarySelectedElement,
-                    roomWalls = room.walls,
-                    onUpdateFurniture = viewModel::updateSelectedFurniture,
-                    onRotateFurnitureBy = viewModel::rotateSelectedFurnitureBy,
-                    onUpdateElement = viewModel::updateSelectedElement,
-                    onDuplicate = viewModel::duplicateSelected,
-                    onDelete = viewModel::deleteSelected,
-                    onClose = viewModel::clearSelection
-                )
+                // Сворачиваемая панель свойств выбранного объекта поверх нижней части холста
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = state.selectedIds.isNotEmpty(),
+                    enter = slideInVertically(initialOffsetY = { it / 2 }) + fadeIn(),
+                    exit = slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut(),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    SelectedObjectPropertiesPanel(
+                        selectedCount = state.selectedIds.size,
+                        selectedFurniture = state.primarySelectedFurniture,
+                        selectedElement = state.primarySelectedElement,
+                        roomWalls = room.walls,
+                        isExpanded = state.isPropertiesExpanded,
+                        onToggleExpanded = viewModel::togglePropertiesExpanded,
+                        onUpdateFurniture = viewModel::updateSelectedFurniture,
+                        onRotateFurnitureBy = viewModel::rotateSelectedFurnitureBy,
+                        onUpdateElement = viewModel::updateSelectedElement,
+                        onDuplicate = viewModel::duplicateSelected,
+                        onDelete = viewModel::deleteSelected,
+                        onClose = viewModel::clearSelection
+                    )
+                }
             }
 
             // Нижняя панель категорий мебели и архитектурных элементов
             EditorBottomLibraryPanel(
                 activeTab = state.activeBottomTab,
                 selectedCategory = state.selectedFurnitureCategory,
+                pendingPlacement = state.pendingPlacement,
                 onTabSelected = viewModel::setBottomTab,
                 onCategorySelected = viewModel::setFurnitureCategory,
-                onAddFurniture = viewModel::addFurnitureFromCatalog,
-                onAddArchitecturalElement = viewModel::addArchitecturalElement
+                onAddFurniture = viewModel::selectFurnitureForPlacement,
+                onAddArchitecturalElement = viewModel::selectArchitecturalElementForPlacement
             )
         }
     }

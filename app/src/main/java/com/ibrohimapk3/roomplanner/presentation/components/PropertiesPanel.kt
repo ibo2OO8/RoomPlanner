@@ -1,5 +1,8 @@
 package com.ibrohimapk3.roomplanner.presentation.components
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,6 +28,8 @@ import androidx.compose.material.icons.automirrored.outlined.RotateRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -43,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ibrohimapk3.roomplanner.core.ui.DecimalInputField
+import com.ibrohimapk3.roomplanner.core.ui.formatMeters
 import com.ibrohimapk3.roomplanner.domain.model.ArchitecturalElement
 import com.ibrohimapk3.roomplanner.domain.model.ArchitecturalElementType
 import com.ibrohimapk3.roomplanner.domain.model.DoorSwingDirection
@@ -67,6 +73,8 @@ fun SelectedObjectPropertiesPanel(
     selectedFurniture: Furniture?,
     selectedElement: ArchitecturalElement?,
     roomWalls: List<Wall>,
+    isExpanded: Boolean,
+    onToggleExpanded: () -> Unit,
     onUpdateFurniture: (
         name: String?,
         x: Double?,
@@ -94,34 +102,87 @@ fun SelectedObjectPropertiesPanel(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .animateContentSize(
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+            ),
+        shape = RoundedCornerShape(16.dp),
         tonalElevation = 6.dp,
         shadowElevation = 8.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 260.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .then(
+                    if (isExpanded) {
+                        Modifier
+                            .heightIn(max = 260.dp)
+                            .verticalScroll(rememberScrollState())
+                    } else {
+                        Modifier
+                    }
+                )
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(onClick = onToggleExpanded),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = when {
-                        selectedCount > 1 -> "Выбрано объектов: $selectedCount"
-                        selectedFurniture != null -> selectedFurniture.name
-                        selectedElement != null -> selectedElement.name
-                        else -> "Свойства"
-                    },
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f)
+                Icon(
+                    imageVector = if (isExpanded) Icons.Outlined.ExpandMore else Icons.Outlined.ExpandLess,
+                    contentDescription = if (isExpanded) "Свернуть характеристики" else "Развернуть характеристики",
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.primary
                 )
+                Spacer(modifier = Modifier.width(6.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = when {
+                            selectedCount > 1 -> "Выбрано объектов: $selectedCount"
+                            selectedFurniture != null -> selectedFurniture.name
+                            selectedElement != null -> selectedElement.name
+                            else -> "Свойства"
+                        },
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                    if (!isExpanded) {
+                        val subtitle = when {
+                            selectedCount > 1 -> "Нажмите, чтобы развернуть"
+                            selectedFurniture != null ->
+                                "${formatMeters(selectedFurniture.width)} × ${formatMeters(selectedFurniture.depth)} м • ${selectedFurniture.rotation.roundToInt()}°"
+                            selectedElement != null ->
+                                "${formatMeters(selectedElement.width)} × ${formatMeters(selectedElement.depth)} м"
+                            else -> null
+                        }
+                        if (subtitle != null) {
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                if (selectedCount == 1 && selectedFurniture != null && !isExpanded) {
+                    IconButton(
+                        onClick = { onRotateFurnitureBy(90.0) },
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Outlined.RotateRight,
+                            contentDescription = "Повернуть на 90°",
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
                 IconButton(onClick = onDuplicate, modifier = Modifier.size(34.dp)) {
                     Icon(Icons.Outlined.ContentCopy, contentDescription = "Дублировать", modifier = Modifier.size(18.dp))
                 }
@@ -138,24 +199,26 @@ fun SelectedObjectPropertiesPanel(
                 }
             }
 
-            if (selectedCount > 1) {
-                Text(
-                    text = "Перетаскивайте выделенную группу на плане или используйте кнопки дублирования / удаления.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else if (selectedFurniture != null) {
-                FurniturePropertiesContent(
-                    furniture = selectedFurniture,
-                    onUpdate = onUpdateFurniture,
-                    onRotateBy = onRotateFurnitureBy
-                )
-            } else if (selectedElement != null) {
-                ArchitecturalElementPropertiesContent(
-                    element = selectedElement,
-                    walls = roomWalls,
-                    onUpdate = onUpdateElement
-                )
+            if (isExpanded) {
+                if (selectedCount > 1) {
+                    Text(
+                        text = "Перетаскивайте выделенную группу на плане или используйте кнопки дублирования / удаления.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else if (selectedFurniture != null) {
+                    FurniturePropertiesContent(
+                        furniture = selectedFurniture,
+                        onUpdate = onUpdateFurniture,
+                        onRotateBy = onRotateFurnitureBy
+                    )
+                } else if (selectedElement != null) {
+                    ArchitecturalElementPropertiesContent(
+                        element = selectedElement,
+                        walls = roomWalls,
+                        onUpdate = onUpdateElement
+                    )
+                }
             }
         }
     }

@@ -40,6 +40,18 @@ enum class EditorBottomTab(val title: String) {
     ARCHITECTURE("Элементы")
 }
 
+sealed interface PendingPlacement {
+    val displayName: String
+
+    data class FurnitureItem(val type: FurnitureType) : PendingPlacement {
+        override val displayName: String get() = FurnitureCatalog.find(type).defaultName
+    }
+
+    data class ArchitecturalItem(val type: ArchitecturalElementType) : PendingPlacement {
+        override val displayName: String get() = type.displayName
+    }
+}
+
 private enum class DragTargetKind {
     NONE,
     FURNITURE_MOVE,
@@ -54,6 +66,8 @@ data class RoomEditorUiState(
     val notFound: Boolean = false,
     val viewport: ViewportState = ViewportState(),
     val selectedIds: Set<String> = emptySet(),
+    val isPropertiesExpanded: Boolean = false,
+    val pendingPlacement: PendingPlacement? = null,
     val isMultiSelectEnabled: Boolean = false,
     val isPanMode: Boolean = false,
     val snapToGrid: Boolean = true,
@@ -225,7 +239,35 @@ class RoomEditorViewModel(
     }
 
     fun clearSelection() {
-        _uiState.update { it.copy(selectedIds = emptySet()) }
+        _uiState.update { it.copy(selectedIds = emptySet(), isPropertiesExpanded = false) }
+    }
+
+    fun togglePropertiesExpanded() {
+        _uiState.update { it.copy(isPropertiesExpanded = !it.isPropertiesExpanded) }
+    }
+
+    fun selectFurnitureForPlacement(type: FurnitureType) {
+        togglePendingPlacement(PendingPlacement.FurnitureItem(type))
+    }
+
+    fun selectArchitecturalElementForPlacement(type: ArchitecturalElementType) {
+        togglePendingPlacement(PendingPlacement.ArchitecturalItem(type))
+    }
+
+    private fun togglePendingPlacement(target: PendingPlacement) {
+        _uiState.update { state ->
+            val nextPending = if (state.pendingPlacement == target) null else target
+            state.copy(
+                pendingPlacement = nextPending,
+                selectedIds = if (nextPending != null) emptySet() else state.selectedIds,
+                isPropertiesExpanded = if (nextPending != null) false else state.isPropertiesExpanded,
+                isPanMode = if (nextPending != null) false else state.isPanMode
+            )
+        }
+    }
+
+    fun cancelPendingPlacement() {
+        _uiState.update { it.copy(pendingPlacement = null) }
     }
 
     // --- Выбор и жесты на Canvas ---
@@ -234,6 +276,12 @@ class RoomEditorViewModel(
         val state = _uiState.value
         val room = state.room ?: return
         val worldPt = state.viewport.screenToWorld(screenOffset, canvasSize)
+
+        val pending = state.pendingPlacement
+        if (pending != null) {
+            handlePlacementTap(room, pending, worldPt, state)
+            return
+        }
 
         val hitId = findHitObjectId(room, worldPt, state.viewport, canvasSize)
         _uiState.update { current ->
@@ -245,7 +293,137 @@ class RoomEditorViewModel(
                 }
                 else -> setOf(hitId)
             }
-            current.copy(selectedIds = nextSelection)
+            current.copy(
+                selectedIds = nextSelection,
+                isPropertiesExpanded = if (nextSelection.isEmpty()) false else current.isPropertiesExpanded
+            )
+        }
+    }
+
+    private fun handlePlacementTap(
+        room: Room,
+        pending: PendingPlacement,
+        worldPt: Point2D,
+        state: RoomEditorUiState
+    ) {
+        val step = if (state.snapToGrid) state.snapStepMeters else 0.0
+        when (pending) {
+            is PendingPlacement.FurnitureItem -> {
+                val hitId = if (pending.type == FurnitureType.RUG) {
+                    findHitObjectId(room, worldPt, state.viewport, Size.Zero)
+                } else {
+                    findSolidHitObjectId(room, worldPt, state.viewport)
+                }
+                // При нажатии на уже существующий объект сбрасываем подсказку и выделяем его
+                if (hitId != null) {
+                    _uiState.update {
+                        it.copy(
+                            pendingPlacement = null,
+                            selectedIds = setOf(hitId),
+                            isPropertiesExpanded = false
+                        )
+                    }
+                    return
+                }
+
+                val newFurniture = buildFurnitureAt(pending.type, worldPt, step)
+                commitRoomChange(pushUndo = true) { r ->
+                    r.copy(furniture = r.furniture + newFurniture)
+                }
+                _uiState.update {
+                    it.copy(
+                        selectedIds = setOf(newFurniture.id),
+                        pendingPlacement = null,
+                        isPanMode = false
+                    )
+                }
+            }
+
+            is PendingPlacement.ArchitecturalItem -> {
+                val solidHitId = findSolidHitObjectId(room, worldPt, state.viewport)
+                if (solidHitId != null) {
+                    _uiState.update {
+                        it.copy(
+                            pendingPlacement = null,
+                            selectedIds = setOf(solidHitId),
+                            isPropertiesExpanded = false
+                        )
+                    }
+                    return
+                }
+
+                val newElement = buildArchitecturalElementAt(room, pending.type, worldPt, step) ?: return
+                commitRoomChange(pushUndo = true) { r ->
+                    r.copy(architecturalElements = r.architecturalElements + newElement)
+                }
+                _uiState.update {
+                    it.copy(
+                        selectedIds = setOf(newElement.id),
+                        pendingPlacement = null,
+                        isPanMode = false
+                    )
+                }
+            }
+        }
+    }
+
+    private fun buildFurnitureAt(type: FurnitureType, worldPt: Point2D, snapStep: Double): Furniture {
+        val catalogItem = FurnitureCatalog.find(type)
+        return Furniture(
+            id = UUID.randomUUID().toString(),
+            type = catalogItem.type,
+            name = catalogItem.defaultName,
+            x = ViewportState.snapToGrid(worldPt.x, snapStep),
+            y = ViewportState.snapToGrid(worldPt.y, snapStep),
+            width = catalogItem.defaultWidth,
+            depth = catalogItem.defaultDepth,
+            rotation = 0.0,
+            colorHex = catalogItem.defaultColorHex,
+            elevation = catalogItem.defaultElevation,
+            itemHeight = catalogItem.defaultHeight
+        )
+    }
+
+    private fun buildArchitecturalElementAt(
+        room: Room,
+        type: ArchitecturalElementType,
+        worldPt: Point2D,
+        snapStep: Double
+    ): ArchitecturalElement? {
+        return if (type.requiresWallAttachment) {
+            val defaultWidth = if (type == ArchitecturalElementType.DOOR) 0.9 else 1.4
+            val snap = GeometryEngine.findNearestWallPoint(room, worldPt, defaultWidth) ?: return null
+            ArchitecturalElement(
+                id = UUID.randomUUID().toString(),
+                type = type,
+                name = type.displayName,
+                x = snap.x,
+                y = snap.y,
+                width = defaultWidth,
+                depth = room.wallThickness,
+                rotation = snap.rotationDegrees,
+                wallId = snap.wall.id,
+                wallOffsetRatio = snap.ratio,
+                swingDirection = DoorSwingDirection.LEFT_INWARD
+            )
+        } else {
+            val (w, d) = when (type) {
+                ArchitecturalElementType.PARTITION -> 1.8 to 0.12
+                ArchitecturalElementType.INNER_WALL -> 2.4 to 0.15
+                ArchitecturalElementType.COLUMN -> 0.45 to 0.45
+                ArchitecturalElementType.OBSTACLE -> 0.8 to 0.6
+                else -> 1.0 to 0.2
+            }
+            ArchitecturalElement(
+                id = UUID.randomUUID().toString(),
+                type = type,
+                name = type.displayName,
+                x = ViewportState.snapToGrid(worldPt.x, snapStep),
+                y = ViewportState.snapToGrid(worldPt.y, snapStep),
+                width = w,
+                depth = d,
+                rotation = 0.0
+            )
         }
     }
 
@@ -282,11 +460,14 @@ class RoomEditorViewModel(
             return
         }
 
-        // Выделяем объект, если он ещё не выделен
-        if (hitId !in state.selectedIds) {
+        // Выделяем объект и сбрасываем режим размещения при начале перетаскивания объекта
+        if (hitId !in state.selectedIds || state.pendingPlacement != null) {
             _uiState.update {
                 val nextSel = if (it.isMultiSelectEnabled) it.selectedIds + hitId else setOf(hitId)
-                it.copy(selectedIds = nextSel)
+                it.copy(
+                    selectedIds = nextSel,
+                    pendingPlacement = null
+                )
             }
         }
 
@@ -433,15 +614,13 @@ class RoomEditorViewModel(
         }
     }
 
-    private fun findHitObjectId(
+    private fun findSolidHitObjectId(
         room: Room,
         worldPt: Point2D,
-        viewport: ViewportState,
-        canvasSize: Size
+        viewport: ViewportState
     ): String? {
         val minHitMeters = viewport.pixelsToMeters(22f)
 
-        // Сначала обычная мебель (сверху вниз, последние добавленные сверху)
         val nonRugs = room.furniture.filter { it.type != FurnitureType.RUG }.asReversed()
         for (item in nonRugs) {
             val hitW = maxOf(item.width, minHitMeters)
@@ -451,7 +630,6 @@ class RoomEditorViewModel(
             }
         }
 
-        // Архитектурные элементы
         for (el in room.architecturalElements.asReversed()) {
             val hitW = maxOf(el.width, minHitMeters)
             val hitD = maxOf(el.depth, minHitMeters)
@@ -459,6 +637,17 @@ class RoomEditorViewModel(
                 return el.id
             }
         }
+
+        return null
+    }
+
+    private fun findHitObjectId(
+        room: Room,
+        worldPt: Point2D,
+        viewport: ViewportState,
+        canvasSize: Size
+    ): String? {
+        findSolidHitObjectId(room, worldPt, viewport)?.let { return it }
 
         // Ковры (под мебелью)
         val rugs = room.furniture.filter { it.type == FurnitureType.RUG }.asReversed()
@@ -471,39 +660,7 @@ class RoomEditorViewModel(
         return null
     }
 
-    // --- Добавление и редактирование мебели ---
-
-    fun addFurnitureFromCatalog(type: FurnitureType) {
-        val room = _uiState.value.room ?: return
-        val catalogItem = FurnitureCatalog.find(type)
-        val bounds = GeometryEngine.calculateBounds(room)
-        val cameraCenter = _uiState.value.viewport.cameraCenterWorld
-        val polygon = GeometryEngine.toPoints(room.vertices)
-        val spawnPoint = if (GeometryMath.pointInPolygon(cameraCenter, polygon)) {
-            cameraCenter
-        } else {
-            Point2D(bounds.centerX, bounds.centerY)
-        }
-
-        val newFurniture = Furniture(
-            id = UUID.randomUUID().toString(),
-            type = catalogItem.type,
-            name = catalogItem.defaultName,
-            x = ViewportState.snapToGrid(spawnPoint.x, 0.05),
-            y = ViewportState.snapToGrid(spawnPoint.y, 0.05),
-            width = catalogItem.defaultWidth,
-            depth = catalogItem.defaultDepth,
-            rotation = 0.0,
-            colorHex = catalogItem.defaultColorHex,
-            elevation = catalogItem.defaultElevation,
-            itemHeight = catalogItem.defaultHeight
-        )
-
-        commitRoomChange(pushUndo = true) { r ->
-            r.copy(furniture = r.furniture + newFurniture)
-        }
-        _uiState.update { it.copy(selectedIds = setOf(newFurniture.id), isPanMode = false) }
-    }
+    // --- Редактирование мебели ---
 
     fun updateSelectedFurniture(
         name: String? = null,
@@ -585,58 +742,10 @@ class RoomEditorViewModel(
                 architecturalElements = room.architecturalElements.filterNot { it.id in ids }
             )
         }
-        _uiState.update { it.copy(selectedIds = emptySet()) }
+        _uiState.update { it.copy(selectedIds = emptySet(), isPropertiesExpanded = false) }
     }
 
     // --- Архитектурные элементы ---
-
-    fun addArchitecturalElement(type: ArchitecturalElementType) {
-        val room = _uiState.value.room ?: return
-        val bounds = GeometryEngine.calculateBounds(room)
-        val center = Point2D(bounds.centerX, bounds.centerY)
-
-        val newElement = if (type.requiresWallAttachment) {
-            val defaultWidth = if (type == ArchitecturalElementType.DOOR) 0.9 else 1.4
-            val snap = GeometryEngine.findNearestWallPoint(room, center, defaultWidth)
-                ?: return
-            ArchitecturalElement(
-                id = UUID.randomUUID().toString(),
-                type = type,
-                name = type.displayName,
-                x = snap.x,
-                y = snap.y,
-                width = defaultWidth,
-                depth = room.wallThickness,
-                rotation = snap.rotationDegrees,
-                wallId = snap.wall.id,
-                wallOffsetRatio = snap.ratio,
-                swingDirection = DoorSwingDirection.LEFT_INWARD
-            )
-        } else {
-            val (w, d) = when (type) {
-                ArchitecturalElementType.PARTITION -> 1.8 to 0.12
-                ArchitecturalElementType.INNER_WALL -> 2.4 to 0.15
-                ArchitecturalElementType.COLUMN -> 0.45 to 0.45
-                ArchitecturalElementType.OBSTACLE -> 0.8 to 0.6
-                else -> 1.0 to 0.2
-            }
-            ArchitecturalElement(
-                id = UUID.randomUUID().toString(),
-                type = type,
-                name = type.displayName,
-                x = ViewportState.snapToGrid(center.x, 0.05),
-                y = ViewportState.snapToGrid(center.y, 0.05),
-                width = w,
-                depth = d,
-                rotation = 0.0
-            )
-        }
-
-        commitRoomChange(pushUndo = true) { r ->
-            r.copy(architecturalElements = r.architecturalElements + newElement)
-        }
-        _uiState.update { it.copy(selectedIds = setOf(newElement.id), isPanMode = false) }
-    }
 
     fun updateSelectedElement(
         name: String? = null,

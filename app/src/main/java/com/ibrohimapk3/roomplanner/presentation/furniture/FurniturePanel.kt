@@ -1,5 +1,6 @@
 package com.ibrohimapk3.roomplanner.presentation.furniture
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -64,11 +65,13 @@ import com.ibrohimapk3.roomplanner.domain.model.FurnitureCatalogItem
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureCategory
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureType
 import com.ibrohimapk3.roomplanner.presentation.room_editor.EditorBottomTab
+import com.ibrohimapk3.roomplanner.presentation.room_editor.PendingPlacement
 
 @Composable
 fun EditorBottomLibraryPanel(
     activeTab: EditorBottomTab,
     selectedCategory: FurnitureCategory,
+    pendingPlacement: PendingPlacement?,
     onTabSelected: (EditorBottomTab) -> Unit,
     onCategorySelected: (FurnitureCategory) -> Unit,
     onAddFurniture: (FurnitureType) -> Unit,
@@ -112,8 +115,10 @@ fun EditorBottomLibraryPanel(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(items, key = { it.type.name }) { item ->
+                            val isArmed = (pendingPlacement as? PendingPlacement.FurnitureItem)?.type == item.type
                             FurnitureCatalogCard(
                                 item = item,
+                                isSelected = isArmed,
                                 onClick = { onAddFurniture(item.type) }
                             )
                         }
@@ -126,8 +131,10 @@ fun EditorBottomLibraryPanel(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(ArchitecturalElementType.entries) { elementType ->
+                            val isArmed = (pendingPlacement as? PendingPlacement.ArchitecturalItem)?.type == elementType
                             ArchitecturalElementCard(
                                 type = elementType,
+                                isSelected = isArmed,
                                 onClick = { onAddArchitecturalElement(elementType) }
                             )
                         }
@@ -141,6 +148,7 @@ fun EditorBottomLibraryPanel(
 @Composable
 private fun FurnitureCatalogCard(
     item: FurnitureCatalogItem,
+    isSelected: Boolean,
     onClick: () -> Unit
 ) {
     Card(
@@ -149,8 +157,10 @@ private fun FurnitureCatalogCard(
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(12.dp),
+        border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.surfaceContainerHigh
         )
     ) {
         Column(
@@ -196,6 +206,7 @@ private fun FurnitureCatalogCard(
 @Composable
 private fun ArchitecturalElementCard(
     type: ArchitecturalElementType,
+    isSelected: Boolean,
     onClick: () -> Unit
 ) {
     val subtitle = when (type) {
@@ -213,8 +224,10 @@ private fun ArchitecturalElementCard(
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(12.dp),
+        border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.surfaceContainerHigh
         )
     ) {
         Column(
