@@ -427,7 +427,8 @@ fun RoomEditorScreen(
                 onTabSelected = viewModel::setBottomTab,
                 onCategorySelected = viewModel::setFurnitureCategory,
                 onAddFurniture = viewModel::selectFurnitureForPlacement,
-                onAddArchitecturalElement = viewModel::selectArchitecturalElementForPlacement
+                onAddArchitecturalElement = viewModel::selectArchitecturalElementForPlacement,
+                onAutoArrange = viewModel::autoArrange
             )
         }
     }
@@ -473,6 +474,19 @@ fun RoomEditorScreen(
             confirmButton = {
                 TextButton(onClick = { viewModel.setWarningsDialogVisible(false) }) {
                     Text("Закрыть")
+                }
+            }
+        )
+    }
+
+    state.autoArrangeMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissAutoArrangeMessage,
+            title = { Text("Авторасстановка") },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = viewModel::dismissAutoArrangeMessage) {
+                    Text("Понятно")
                 }
             }
         )

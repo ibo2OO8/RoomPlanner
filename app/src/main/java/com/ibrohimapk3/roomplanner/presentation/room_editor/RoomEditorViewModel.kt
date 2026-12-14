@@ -22,7 +22,9 @@ import com.ibrohimapk3.roomplanner.domain.model.FurnitureCatalog
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureCategory
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureType
 import com.ibrohimapk3.roomplanner.domain.model.Room
+import com.ibrohimapk3.roomplanner.domain.placement.AutoPlacer
 import com.ibrohimapk3.roomplanner.domain.repository.RoomRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -78,6 +81,7 @@ data class RoomEditorUiState(
     val warnings: List<ConstraintWarning> = emptyList(),
     val showWarningsDialog: Boolean = false,
     val showRenameDialog: Boolean = false,
+    val autoArrangeMessage: String? = null,
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,
     val isSaving: Boolean = false,
@@ -227,6 +231,54 @@ class RoomEditorViewModel(
 
     fun setRenameDialogVisible(visible: Boolean) {
         _uiState.update { it.copy(showRenameDialog = visible) }
+    }
+
+    /**
+     * Автоматически расставляет набор мебели для выбранной категории.
+     * Это одно действие в истории: его можно отменить кнопкой «Отменить».
+     * Если что-то не поместилось или расставлять нечего — показываем пояснение.
+     */
+    fun autoArrange(category: FurnitureCategory) {
+        val room = _uiState.value.room ?: return
+        viewModelScope.launch {
+            // Расчёт — перебор вариантов, поэтому считаем не на главном потоке
+            val result = withContext(Dispatchers.Default) { AutoPlacer.arrange(room, category) }
+            // Пока считали, комнату могли изменить (или нажали кнопку второй раз) — результат устарел
+            if (_uiState.value.room != room) return@launch
+
+            if (result.placed.isNotEmpty()) {
+                commitRoomChange(pushUndo = true) { result.room }
+                _uiState.update {
+                    it.copy(selectedIds = emptySet(), isPropertiesExpanded = false, pendingPlacement = null)
+                }
+            }
+
+            val unplacedNames = result.unplaced
+                .groupingBy { it }
+                .eachCount()
+                .entries
+                .joinToString(", ") { (type, count) ->
+                    val name = FurnitureCatalog.find(type).defaultName
+                    if (count > 1) "$name ×$count" else name
+                }
+            val message = when {
+                result.placed.isEmpty() && result.unplaced.isEmpty() ->
+                    "Для этой категории в комнате уже всё расставлено."
+
+                result.placed.isEmpty() ->
+                    "Не нашлось подходящего места для: $unplacedNames."
+
+                result.unplaced.isNotEmpty() ->
+                    "Расставлено предметов: ${result.placed.size}. Не поместилось: $unplacedNames."
+
+                else -> null
+            }
+            _uiState.update { it.copy(autoArrangeMessage = message) }
+        }
+    }
+
+    fun dismissAutoArrangeMessage() {
+        _uiState.update { it.copy(autoArrangeMessage = null) }
     }
 
     fun renameRoom(newName: String) {

@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bed
 import androidx.compose.material.icons.outlined.BorderInner
 import androidx.compose.material.icons.outlined.Chair
@@ -40,6 +41,7 @@ import androidx.compose.material.icons.outlined.ViewColumn
 import androidx.compose.material.icons.outlined.ViewStream
 import androidx.compose.material.icons.outlined.Weekend
 import androidx.compose.material.icons.outlined.Window
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -76,6 +78,7 @@ fun EditorBottomLibraryPanel(
     onCategorySelected: (FurnitureCategory) -> Unit,
     onAddFurniture: (FurnitureType) -> Unit,
     onAddArchitecturalElement: (ArchitecturalElementType) -> Unit,
+    onAutoArrange: (FurnitureCategory) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -106,6 +109,22 @@ fun EditorBottomLibraryPanel(
                                 onClick = { onCategorySelected(category) },
                                 label = { Text(category.displayName) }
                             )
+                        }
+                        // Набор мебели для выбранной комнаты расставляется одной кнопкой
+                        if (selectedCategory != FurnitureCategory.OTHER) {
+                            item(key = "auto_arrange") {
+                                AssistChip(
+                                    onClick = { onAutoArrange(selectedCategory) },
+                                    label = { Text("Авторасстановка") },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Outlined.AutoAwesome,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                )
+                            }
                         }
                     }
 
