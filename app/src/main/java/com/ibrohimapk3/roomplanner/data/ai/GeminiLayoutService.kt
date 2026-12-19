@@ -38,8 +38,6 @@ class GeminiLayoutService(
             throw e
         } catch (e: UnknownHostException) {
             Result.failure(IOException("нет подключения к интернету"))
-        } catch (e: SocketTimeoutException) {
-            Result.failure(IOException("сервер ИИ слишком долго отвечает"))
         } catch (e: Exception) {
             Result.failure(IOException(e.message ?: "сбой при обращении к ИИ"))
         }
@@ -53,6 +51,10 @@ class GeminiLayoutService(
             for (attempt in 0 until 3) {
                 try {
                     return request(prompt, name)
+                } catch (e: SocketTimeoutException) {
+                    // Модель слишком долго думает: не ждём ещё раз, пробуем следующую.
+                    last = IOException("сервер ИИ слишком долго отвечает ($name)")
+                    break
                 } catch (e: HttpFailure) {
                     last = e
                     val transient = e.code == 503 || e.code == 500
@@ -72,7 +74,7 @@ class GeminiLayoutService(
         try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 15_000
-            connection.readTimeout = 90_000
+            connection.readTimeout = 45_000
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             if (apiKey.isNotBlank()) connection.setRequestProperty("x-goog-api-key", apiKey)
