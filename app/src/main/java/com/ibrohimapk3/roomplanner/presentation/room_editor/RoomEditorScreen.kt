@@ -80,6 +80,7 @@ import com.ibrohimapk3.roomplanner.core.drawing.RoomCanvasRenderer.drawRoomScene
 import com.ibrohimapk3.roomplanner.core.ui.formatMeters
 import com.ibrohimapk3.roomplanner.domain.geometry.GeometryEngine
 import com.ibrohimapk3.roomplanner.domain.model.ConstraintSeverity
+import com.ibrohimapk3.roomplanner.presentation.ai.AiDesignDialog
 import com.ibrohimapk3.roomplanner.presentation.components.SelectedObjectPropertiesPanel
 import com.ibrohimapk3.roomplanner.presentation.furniture.EditorBottomLibraryPanel
 
@@ -428,7 +429,8 @@ fun RoomEditorScreen(
                 onCategorySelected = viewModel::setFurnitureCategory,
                 onAddFurniture = viewModel::selectFurnitureForPlacement,
                 onAddArchitecturalElement = viewModel::selectArchitecturalElementForPlacement,
-                onAutoArrange = viewModel::autoArrange
+                onAutoArrange = viewModel::autoArrange,
+                onAiDesign = viewModel::openAiDesign
             )
         }
     }
@@ -476,6 +478,18 @@ fun RoomEditorScreen(
                     Text("Закрыть")
                 }
             }
+        )
+    }
+
+    state.aiDesign?.let { ai ->
+        AiDesignDialog(
+            state = ai,
+            room = room,
+            onRoomTypeSelected = viewModel::setAiRoomType,
+            onWishesChanged = viewModel::setAiWishes,
+            onGenerate = viewModel::requestAiDesign,
+            onApply = viewModel::applyAiVariant,
+            onDismiss = viewModel::closeAiDesign
         )
     }
 

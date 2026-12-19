@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.SingleBed
 import androidx.compose.material.icons.outlined.TableBar
 import androidx.compose.material.icons.outlined.TableRestaurant
 import androidx.compose.material.icons.outlined.Tv
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.ViewColumn
 import androidx.compose.material.icons.outlined.ViewStream
 import androidx.compose.material.icons.outlined.Weekend
@@ -79,6 +80,7 @@ fun EditorBottomLibraryPanel(
     onAddFurniture: (FurnitureType) -> Unit,
     onAddArchitecturalElement: (ArchitecturalElementType) -> Unit,
     onAutoArrange: (FurnitureCategory) -> Unit,
+    onAiDesign: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -118,13 +120,27 @@ fun EditorBottomLibraryPanel(
                                     label = { Text("Авторасстановка") },
                                     leadingIcon = {
                                         Icon(
-                                            Icons.Outlined.AutoAwesome,
+                                            Icons.Outlined.Tune,
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
                                 )
                             }
+                        }
+                        // ИИ придумывает дизайн всей комнаты (3 варианта на выбор)
+                        item(key = "ai_design") {
+                            AssistChip(
+                                onClick = onAiDesign,
+                                label = { Text("ИИ-дизайн") },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Outlined.AutoAwesome,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            )
                         }
                     }
 

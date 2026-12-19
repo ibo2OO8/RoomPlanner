@@ -1,0 +1,143 @@
+package com.ibrohimapk3.roomplanner.domain.ai
+
+import com.ibrohimapk3.roomplanner.core.geometry.GeometryMath
+import com.ibrohimapk3.roomplanner.domain.geometry.GeometryEngine
+import com.ibrohimapk3.roomplanner.domain.model.ArchitecturalElement
+import com.ibrohimapk3.roomplanner.domain.model.ArchitecturalElementType
+import com.ibrohimapk3.roomplanner.domain.model.FurnitureCatalog
+import com.ibrohimapk3.roomplanner.domain.model.FurnitureCatalogItem
+import com.ibrohimapk3.roomplanner.domain.model.FurnitureCategory
+import com.ibrohimapk3.roomplanner.domain.model.FurnitureType
+import com.ibrohimapk3.roomplanner.domain.model.Room
+import java.util.Locale
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * Собирает запрос к ИИ. ИИ получает точную геометрию комнаты в координатах приложения и
+ * возвращает только «замысел» (что, где, куда смотрит): размеры предметов приложение берёт из каталога.
+ */
+object AiLayoutPrompt {
+
+    private const val DOOR_CLEAR_ZONE = 1.0
+    private const val WINDOW_CLEAR_ZONE = 0.6
+
+    /** Предметы, которые ИИ может выбирать сам, когда в комнате ещё нет мебели. */
+    fun catalogFor(roomType: FurnitureCategory): List<FurnitureCatalogItem> =
+        FurnitureCatalog.items.filter { item ->
+            item.type != FurnitureType.TV &&
+                item.type != FurnitureType.CUSTOM_ITEM &&
+                (item.type.category == roomType || item.type.category == FurnitureCategory.OTHER)
+        }
+
+    fun maxItemsFor(areaSqMeters: Double): Int =
+        max(4, min(14, (areaSqMeters / 2.0).toInt() + 3))
+
+    fun roomTypeName(roomType: FurnitureCategory): String = when (roomType) {
+        FurnitureCategory.LIVING_ROOM -> "гостиная"
+        FurnitureCategory.BEDROOM -> "спальня"
+        FurnitureCategory.KITCHEN -> "кухня"
+        FurnitureCategory.OTHER -> "универсальная комната"
+    }
+
+    fun build(room: Room, roomType: FurnitureCategory, wishes: String): String = buildString {
+        val points = GeometryEngine.toPoints(room.vertices)
+        val bounds = GeometryMath.boundingBox(points)
+        val area = GeometryEngine.calculateArea(room)
+        val halfWall = room.wallThickness / 2.0
+
+        appendLine("Ты — профессиональный дизайнер интерьеров. Предложи 3 РАЗНЫХ красивых и практичных варианта расстановки мебели в комнате.")
+        appendLine()
+        appendLine("КОМНАТА")
+        appendLine("Тип комнаты: ${roomTypeName(roomType)}.")
+        appendLine("Система координат: метры, X вправо, Y вниз. Север — вверх (Y уменьшается), юг — вниз, восток — вправо, запад — влево.")
+        appendLine("Контур комнаты (по порядку обхода): " + points.joinToString(", ") { "(${fmt(it.x)}; ${fmt(it.y)})" } + ".")
+        appendLine(
+            "Габариты: x от ${fmt(bounds.minX)} до ${fmt(bounds.maxX)}, y от ${fmt(bounds.minY)} до ${fmt(bounds.maxY)}, " +
+                "площадь ${fmt(area)} м². Высота потолка ${fmt(room.height)} м."
+        )
+        appendLine(
+            "Стена — это линия контура толщиной ${fmt(room.wallThickness)} м: по ${fmt(halfWall)} м в обе стороны от линии заняты. " +
+                "Предмет «вплотную к стене» имеет край на расстоянии ${fmt(halfWall + 0.02)} м от линии контура."
+        )
+
+        val doors = room.architecturalElements.filter { it.type == ArchitecturalElementType.DOOR }
+        val windows = room.architecturalElements.filter { it.type == ArchitecturalElementType.WINDOW }
+        val obstacles = room.architecturalElements.filter { !it.type.requiresWallAttachment }
+
+        if (doors.isEmpty() && windows.isEmpty()) {
+            appendLine("Дверей и окон в комнате не отмечено.")
+        }
+        doors.forEach {
+            appendLine(
+                "Дверь: центр (${fmt(it.x)}; ${fmt(it.y)}), ширина ${fmt(it.width)} м, ${wallSide(bounds.minX, bounds.maxX, bounds.minY, bounds.maxY, it)}. " +
+                    "Зона перед дверью ${fmt(DOOR_CLEAR_ZONE)} м вглубь комнаты должна быть свободна."
+            )
+        }
+        windows.forEach {
+            appendLine(
+                "Окно: центр (${fmt(it.x)}; ${fmt(it.y)}), ширина ${fmt(it.width)} м, ${wallSide(bounds.minX, bounds.maxX, bounds.minY, bounds.maxY, it)}. " +
+                    "Перед окном (${fmt(WINDOW_CLEAR_ZONE)} м вглубь) высокую мебель выше 1 м не ставь."
+            )
+        }
+        obstacles.forEach {
+            appendLine(
+                "${it.type.displayName}: центр (${fmt(it.x)}; ${fmt(it.y)}), размер ${fmt(it.width)} × ${fmt(it.depth)} м, " +
+                    "поворот ${fmt(it.rotation)}°. Это препятствие, ставить сюда мебель нельзя."
+            )
+        }
+        if (wishes.isNotBlank()) {
+            appendLine("Пожелания пользователя: «${wishes.trim().take(300).replace('\n', ' ')}».")
+        }
+        appendLine()
+
+        appendLine("МЕБЕЛЬ")
+        if (room.furniture.isNotEmpty()) {
+            appendLine("Расставь ровно эти предметы пользователя, ничего не добавляй и не убирай (одна запись в ответе на один предмет):")
+            room.furniture.forEach { f ->
+                appendLine("- ${f.type.name} (${f.type.displayName}): ширина ${fmt(f.width)} м × глубина ${fmt(f.depth)} м, высота ${fmt(f.itemHeight)} м")
+            }
+        } else {
+            val limit = maxItemsFor(area)
+            appendLine("Мебели в комнате пока нет. Сам выбери подходящий набор из каталога, не больше $limit предметов (несколько одинаковых — несколько записей):")
+            catalogFor(roomType).forEach { c ->
+                appendLine("- ${c.type.name} (${c.type.displayName}): ширина ${fmt(c.defaultWidth)} м × глубина ${fmt(c.defaultDepth)} м, высота ${fmt(c.defaultHeight)} м")
+            }
+        }
+        appendLine()
+
+        appendLine("КАК ЗАДАВАТЬ ПОЛОЖЕНИЕ")
+        appendLine("- x, y — координаты ЦЕНТРА предмета в координатах комнаты (см. выше).")
+        appendLine("- facing — куда смотрит ПЕРЕД предмета: north, south, east или west. Спинка дивана, изголовье кровати, задняя стенка шкафа и тумбы — с противоположной стороны. Предмет у стены стоит спиной к стене и смотрит в комнату.")
+        appendLine("- «Ширина» — вдоль фронта предмета, «глубина» — от спинки к фронту. При facing north или south предмет занимает по X ширину, по Y глубину. При east или west — по X глубину, по Y ширину.")
+        appendLine("- Предмет целиком внутри комнаты, не пересекается с другими предметами и препятствиями (ковёр — исключение, он лежит под мебелью).")
+        appendLine()
+
+        appendLine("ПРАВИЛА ДИЗАЙНА")
+        appendLine("1. Основные проходы не уже 0.9 м, второстепенные не уже 0.7 м. Перед дверью и окном свободно.")
+        appendLine("2. Гостиная: диван спинкой к стене или как зонирующий элемент; ТВ-тумба напротив дивана на расстоянии 2–3.5 м и смотрит на него; журнальный столик перед диваном на 0.4–0.5 м; ковёр под столиком; кресла сбоку лицом к столику.")
+        appendLine("3. Спальня: кровать изголовьем к стене, по бокам тумбочки (с боков кровати оставь проход); шкаф в углу или вдоль глухой стены; комод и стол — вдоль свободных стен.")
+        appendLine("4. Кухня: гарнитур вдоль стены, холодильник у края гарнитура, обеденный стол с проходом не менее 0.8 м вокруг.")
+        appendLine("5. Используй симметрию и ось композиции, группируй предметы в зоны. Не ставь мебель «как попало».")
+        appendLine("6. Три варианта должны отличаться идеей (например: классическая у стен, свободная с зонированием, акцент у окна), а не просто сдвигом на несколько сантиметров.")
+        appendLine("7. Если комната маленькая — лучше меньше предметов, но удобно.")
+        appendLine()
+
+        appendLine("ФОРМАТ ОТВЕТА")
+        appendLine("Верни ТОЛЬКО корректный JSON без Markdown и пояснений. Ровно 3 варианта. Поле type — только имя из списка выше (например SOFA). Размеры предметов не указывай.")
+        appendLine("{\"layouts\":[{\"name\":\"Короткое название\",\"description\":\"1–2 предложения: чем красиво и удобно\",\"furniture\":[{\"type\":\"SOFA\",\"x\":2.5,\"y\":0.6,\"facing\":\"south\"}]}]}")
+    }
+
+    private fun wallSide(minX: Double, maxX: Double, minY: Double, maxY: Double, e: ArchitecturalElement): String {
+        val distances = listOf(
+            "в северной стене (верх)" to kotlin.math.abs(e.y - minY),
+            "в южной стене (низ)" to kotlin.math.abs(e.y - maxY),
+            "в западной стене (лево)" to kotlin.math.abs(e.x - minX),
+            "в восточной стене (право)" to kotlin.math.abs(e.x - maxX)
+        )
+        return distances.minBy { it.second }.first
+    }
+
+    private fun fmt(value: Double): String =
+        String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.').ifEmpty { "0" }
+}

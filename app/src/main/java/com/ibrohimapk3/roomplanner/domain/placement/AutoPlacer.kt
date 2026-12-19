@@ -225,19 +225,40 @@ object AutoPlacer {
         return place(room, missing)
     }
 
-    /** Расставляет произвольный список мебели. Порядок в [requested] не важен. */
-    fun place(room: Room, requested: List<FurnitureType>): AutoPlacementResult {
+    /**
+     * Можно ли поставить [item] в [room]: предмет целиком внутри контура и [ConstraintChecker]
+     * не сообщает о нём ни ошибок, ни предупреждений. Используется и для проверки раскладок от ИИ.
+     */
+    fun fits(room: Room, item: Furniture): Boolean {
         val polygon = GeometryEngine.toPoints(room.vertices)
-        if (polygon.size < 3) return AutoPlacementResult(room, emptyList(), requested)
+        val corners = GeometryMath.obbCorners(item.x, item.y, item.width, item.depth, item.rotation)
+        if (corners.any { !GeometryMath.pointInPolygon(it, polygon) }) return false
+        return isValid(room, item)
+    }
+
+    /** Расставляет произвольный список мебели. Порядок в [requested] не важен. */
+    fun place(room: Room, requested: List<FurnitureType>): AutoPlacementResult =
+        run(room, requested.map { FurnitureCatalog.find(it) to null })
+
+    /**
+     * Расставляет уже существующие предметы: сохраняются их id, размеры, цвет и имя,
+     * меняются только положение и поворот. Нужен, чтобы «переставить мебель пользователя».
+     */
+    fun placeExisting(room: Room, items: List<Furniture>): AutoPlacementResult =
+        run(room, items.map { it.toCatalogItem() to it.id })
+
+    private fun run(room: Room, entries: List<Pair<FurnitureCatalogItem, String?>>): AutoPlacementResult {
+        val polygon = GeometryEngine.toPoints(room.vertices)
+        if (polygon.size < 3) return AutoPlacementResult(room, emptyList(), entries.map { it.first.type })
 
         var current = room
         val placed = mutableListOf<Furniture>()
         val unplaced = mutableListOf<FurnitureType>()
-        val ordered = requested.sortedBy { placementOrder.indexOf(it).let { i -> if (i < 0) Int.MAX_VALUE else i } }
-        for (type in ordered) {
-            val item = chooseBest(current, polygon, type)
+        val ordered = entries.sortedBy { placementOrder.indexOf(it.first.type).let { i -> if (i < 0) Int.MAX_VALUE else i } }
+        for ((catalog, forcedId) in ordered) {
+            val item = chooseBest(current, polygon, catalog, forcedId)
             if (item == null) {
-                unplaced += type
+                unplaced += catalog.type
             } else {
                 current = current.copy(furniture = current.furniture + item)
                 placed += item
@@ -246,13 +267,27 @@ object AutoPlacer {
         return AutoPlacementResult(current, placed, unplaced)
     }
 
+    private fun Furniture.toCatalogItem() = FurnitureCatalogItem(
+        type = type,
+        defaultName = name,
+        defaultWidth = width,
+        defaultDepth = depth,
+        defaultHeight = itemHeight,
+        defaultElevation = elevation,
+        defaultColorHex = colorHex
+    )
+
     // ---------------------------------------------------------------------------------------------
     // Выбор лучшего варианта
     // ---------------------------------------------------------------------------------------------
 
-    private fun chooseBest(room: Room, polygon: List<Point2D>, type: FurnitureType): Furniture? {
-        val catalog = FurnitureCatalog.find(type)
-        val profile = profiles.getValue(type)
+    private fun chooseBest(
+        room: Room,
+        polygon: List<Point2D>,
+        catalog: FurnitureCatalogItem,
+        forcedId: String?
+    ): Furniture? {
+        val profile = profiles.getValue(catalog.type)
         val ctx = Context(room, polygon)
 
         val candidates = ArrayList<Candidate>()
@@ -263,7 +298,7 @@ object AutoPlacer {
         var best: Furniture? = null
         var bestScore = Double.NEGATIVE_INFINITY
         for (candidate in candidates) {
-            val item = toFurniture(catalog, candidate)
+            val item = toFurniture(catalog, candidate, forcedId)
             val corners = GeometryMath.obbCorners(item.x, item.y, item.width, item.depth, item.rotation)
             if (corners.any { !GeometryMath.pointInPolygon(it, polygon) }) continue
             if (!isValid(room, item)) continue
@@ -559,8 +594,8 @@ object AutoPlacer {
     // Вспомогательная геометрия
     // ---------------------------------------------------------------------------------------------
 
-    private fun toFurniture(catalog: FurnitureCatalogItem, c: Candidate): Furniture = Furniture(
-        id = UUID.randomUUID().toString(),
+    private fun toFurniture(catalog: FurnitureCatalogItem, c: Candidate, forcedId: String? = null): Furniture = Furniture(
+        id = forcedId ?: UUID.randomUUID().toString(),
         type = catalog.type,
         name = catalog.defaultName,
         x = round2(c.x),

@@ -84,7 +84,8 @@ fun RoomPlannerNavGraph(
                 factory = RoomEditorViewModel.factory(
                     roomId = route.roomId,
                     repository = container.roomRepository,
-                    lastOpenedStore = container.lastOpenedProjectStore
+                    lastOpenedStore = container.lastOpenedProjectStore,
+                    layoutPlanner = container.layoutPlanner
                 )
             )
             RoomEditorScreen(

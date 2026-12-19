@@ -1,3 +1,18 @@
+import java.util.Properties
+
+// Настройки ИИ берутся из local.properties (файл не попадает в git):
+//   ai.apiKey=...        ключ Gemini API из Google AI Studio
+//   ai.model=...         имя модели (по умолчанию gemini-2.5-flash, актуальное смотрите в AI Studio)
+//   ai.baseUrl=...       адрес API или своего прокси (по умолчанию официальный адрес Google)
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun localProp(name: String, default: String = ""): String =
+    (localProperties.getProperty(name) ?: default).trim()
+        .replace("\\", "\\\\").replace("\"", "\\\"")
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -20,6 +35,10 @@ android {
         versionCode = 1
         versionName = "1.0"
 
+        buildConfigField("String", "AI_BASE_URL", "\"${localProp("ai.baseUrl", "https://generativelanguage.googleapis.com/v1beta")}\"")
+        buildConfigField("String", "AI_MODEL", "\"${localProp("ai.model", "gemini-2.5-flash")}\"")
+        buildConfigField("String", "AI_API_KEY", "\"${localProp("ai.apiKey")}\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -35,6 +54,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 }

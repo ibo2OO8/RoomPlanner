@@ -22,6 +22,8 @@ import com.ibrohimapk3.roomplanner.domain.model.FurnitureCatalog
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureCategory
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureType
 import com.ibrohimapk3.roomplanner.domain.model.Room
+import com.ibrohimapk3.roomplanner.domain.ai.AiLayoutPlanner
+import com.ibrohimapk3.roomplanner.domain.ai.AppliedVariant
 import com.ibrohimapk3.roomplanner.domain.placement.AutoPlacer
 import com.ibrohimapk3.roomplanner.domain.repository.RoomRepository
 import kotlinx.coroutines.Dispatchers
@@ -82,6 +84,7 @@ data class RoomEditorUiState(
     val showWarningsDialog: Boolean = false,
     val showRenameDialog: Boolean = false,
     val autoArrangeMessage: String? = null,
+    val aiDesign: AiDesignUiState? = null,
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,
     val isSaving: Boolean = false,
@@ -111,10 +114,21 @@ data class RoomEditorUiState(
             .toSet() - errorAffectedIds
 }
 
+/** Состояние окна «ИИ-дизайн». Если null в [RoomEditorUiState.aiDesign] — окно закрыто. */
+data class AiDesignUiState(
+    val roomType: FurnitureCategory = FurnitureCategory.LIVING_ROOM,
+    val wishes: String = "",
+    val isLoading: Boolean = false,
+    val hasRequested: Boolean = false,
+    val variants: List<AppliedVariant> = emptyList(),
+    val notice: String? = null
+)
+
 class RoomEditorViewModel(
     private val roomId: String,
     private val repository: RoomRepository,
-    private val lastOpenedStore: LastOpenedProjectStore
+    private val lastOpenedStore: LastOpenedProjectStore,
+    private val layoutPlanner: AiLayoutPlanner
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RoomEditorUiState())
@@ -123,6 +137,7 @@ class RoomEditorViewModel(
     private val undoStack = ArrayDeque<Room>()
     private val redoStack = ArrayDeque<Room>()
     private var autoSaveJob: Job? = null
+    private var aiJob: Job? = null
     private var hasInitializedViewport = false
 
     // Активное перетаскивание
@@ -279,6 +294,78 @@ class RoomEditorViewModel(
 
     fun dismissAutoArrangeMessage() {
         _uiState.update { it.copy(autoArrangeMessage = null) }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // ИИ-дизайн: ИИ предлагает 3 варианта, приложение проверяет их и даёт выбрать
+    // ---------------------------------------------------------------------------------------------
+
+    fun openAiDesign() {
+        val category = _uiState.value.selectedFurnitureCategory
+            .takeIf { it != FurnitureCategory.OTHER } ?: FurnitureCategory.LIVING_ROOM
+        _uiState.update { it.copy(aiDesign = AiDesignUiState(roomType = category)) }
+    }
+
+    fun closeAiDesign() {
+        aiJob?.cancel()
+        aiJob = null
+        _uiState.update { it.copy(aiDesign = null) }
+    }
+
+    fun setAiRoomType(category: FurnitureCategory) {
+        updateAiDesign { it.copy(roomType = category) }
+    }
+
+    fun setAiWishes(text: String) {
+        updateAiDesign { it.copy(wishes = text.take(300)) }
+    }
+
+    fun requestAiDesign() {
+        val room = _uiState.value.room ?: return
+        val dialog = _uiState.value.aiDesign ?: return
+        if (dialog.isLoading) return
+
+        updateAiDesign { it.copy(isLoading = true, notice = null, variants = emptyList()) }
+        aiJob?.cancel()
+        aiJob = viewModelScope.launch {
+            val plan = try {
+                withContext(Dispatchers.Default) {
+                    layoutPlanner.plan(room, dialog.roomType, dialog.wishes)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            updateAiDesign {
+                it.copy(
+                    isLoading = false,
+                    hasRequested = true,
+                    variants = plan?.variants.orEmpty(),
+                    notice = plan?.notice ?: if (plan == null) "Не удалось получить варианты, попробуйте ещё раз." else null
+                )
+            }
+        }
+    }
+
+    /** Применяет выбранный вариант как одно действие в истории: его можно отменить. */
+    fun applyAiVariant(index: Int) {
+        val variant = _uiState.value.aiDesign?.variants?.getOrNull(index) ?: return
+        commitRoomChange(pushUndo = true) { current -> current.copy(furniture = variant.room.furniture) }
+        aiJob?.cancel()
+        aiJob = null
+        _uiState.update {
+            it.copy(
+                aiDesign = null,
+                selectedIds = emptySet(),
+                isPropertiesExpanded = false,
+                pendingPlacement = null
+            )
+        }
+    }
+
+    private fun updateAiDesign(transform: (AiDesignUiState) -> AiDesignUiState) {
+        _uiState.update { state -> state.aiDesign?.let { state.copy(aiDesign = transform(it)) } ?: state }
     }
 
     fun renameRoom(newName: String) {
@@ -965,12 +1052,13 @@ class RoomEditorViewModel(
         fun factory(
             roomId: String,
             repository: RoomRepository,
-            lastOpenedStore: LastOpenedProjectStore
+            lastOpenedStore: LastOpenedProjectStore,
+            layoutPlanner: AiLayoutPlanner
         ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return RoomEditorViewModel(roomId, repository, lastOpenedStore) as T
+                    return RoomEditorViewModel(roomId, repository, lastOpenedStore, layoutPlanner) as T
                 }
             }
     }
