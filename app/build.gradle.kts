@@ -36,7 +36,7 @@ android {
         versionName = "1.0"
 
         buildConfigField("String", "AI_BASE_URL", "\"${localProp("ai.baseUrl", "https://generativelanguage.googleapis.com/v1beta")}\"")
-        buildConfigField("String", "AI_MODEL", "\"${localProp("ai.model", "gemini-3.8-flash")}\"")
+        buildConfigField("String", "AI_MODEL", "\"${localProp("ai.model", "gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite")}\"")
         buildConfigField("String", "AI_API_KEY", "\"${localProp("ai.apiKey")}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

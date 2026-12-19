@@ -14,7 +14,8 @@ import kotlin.coroutines.cancellation.CancellationException
  * Клиент Gemini REST API (generateContent).
  *
  * @param baseUrl адрес API или вашего прокси, например https://generativelanguage.googleapis.com/v1beta;
- * @param model имя модели (проверьте актуальное в Google AI Studio);
+ * @param model имя модели (проверьте актуальное в Google AI Studio). Можно перечислить несколько
+ *        через запятую: если первая перегружена (503) или не найдена, пробуется следующая;
  * @param apiKey ключ API. Для выпуска приложения лучше оставить пустым и направить [baseUrl] на свой
  *        прокси, который подставляет ключ на сервере: ключ внутри приложения можно извлечь.
  */
@@ -32,7 +33,7 @@ class GeminiLayoutService(
             return@withContext Result.failure(IllegalStateException("не задан ключ API (ai.apiKey в local.properties)"))
         }
         try {
-            Result.success(request(prompt))
+            Result.success(requestWithFallback(prompt))
         } catch (e: CancellationException) {
             throw e
         } catch (e: UnknownHostException) {
@@ -44,7 +45,28 @@ class GeminiLayoutService(
         }
     }
 
-    private fun request(prompt: String): String {
+    private fun requestWithFallback(prompt: String): String {
+        val models = model.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        var last: IOException? = null
+        for (name in models) {
+            // Перегрузка (503/500) часто проходит сама: до трёх попыток на модель.
+            for (attempt in 0 until 3) {
+                try {
+                    return request(prompt, name)
+                } catch (e: HttpFailure) {
+                    last = e
+                    val transient = e.code == 503 || e.code == 500
+                    if (!transient) break
+                    if (attempt < 2) Thread.sleep(1500L * (attempt + 1))
+                }
+            }
+        }
+        throw last ?: IOException("модель не задана")
+    }
+
+    private class HttpFailure(val code: Int, message: String) : IOException(message)
+
+    private fun request(prompt: String, model: String): String {
         val url = URL("${baseUrl.trimEnd('/')}/models/$model:generateContent")
         val connection = url.openConnection() as HttpURLConnection
         try {
@@ -61,7 +83,7 @@ class GeminiLayoutService(
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
 
-            if (code !in 200..299) throw IOException(GeminiResponse.friendlyError(code, body))
+            if (code !in 200..299) throw HttpFailure(code, GeminiResponse.friendlyError(code, body))
             GeminiResponse.extractText(body)?.let { return it }
 
             val reason = GeminiResponse.blockReason(body)
