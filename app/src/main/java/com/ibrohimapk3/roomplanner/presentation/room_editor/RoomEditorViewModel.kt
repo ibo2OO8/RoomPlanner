@@ -23,6 +23,7 @@ import com.ibrohimapk3.roomplanner.domain.model.FurnitureCategory
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureType
 import com.ibrohimapk3.roomplanner.domain.model.Room
 import com.ibrohimapk3.roomplanner.domain.ai.AiLayoutPlanner
+import com.ibrohimapk3.roomplanner.domain.ai.AiLayoutPrompt
 import com.ibrohimapk3.roomplanner.domain.ai.AppliedVariant
 import com.ibrohimapk3.roomplanner.domain.placement.AutoPlacer
 import com.ibrohimapk3.roomplanner.domain.repository.RoomRepository
@@ -301,8 +302,10 @@ class RoomEditorViewModel(
     // ---------------------------------------------------------------------------------------------
 
     fun openAiDesign() {
-        val category = _uiState.value.selectedFurnitureCategory
-            .takeIf { it != FurnitureCategory.OTHER } ?: FurnitureCategory.LIVING_ROOM
+        // Если пользователь уже добавил мебель, тип комнаты берём из неё.
+        val category = _uiState.value.room?.let { AiLayoutPrompt.dominantCategory(it) }
+            ?: _uiState.value.selectedFurnitureCategory
+                .takeIf { it != FurnitureCategory.OTHER } ?: FurnitureCategory.LIVING_ROOM
         _uiState.update { it.copy(aiDesign = AiDesignUiState(roomType = category)) }
     }
 

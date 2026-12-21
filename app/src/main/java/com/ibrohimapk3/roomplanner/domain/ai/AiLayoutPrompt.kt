@@ -30,6 +30,24 @@ object AiLayoutPrompt {
                 (item.type.category == roomType || item.type.category == FurnitureCategory.OTHER)
         }
 
+    /** Какой тип комнаты вероятнее всего у пользователя, судя по мебели, которую он уже добавил. */
+    fun dominantCategory(room: Room): FurnitureCategory? =
+        room.furniture
+            .map { it.type.category }
+            .filter { it != FurnitureCategory.OTHER }
+            .groupingBy { it }
+            .eachCount()
+            .maxByOrNull { it.value }
+            ?.key
+
+    /** Короткий список мебели пользователя для окна ИИ, например «Диван, Стул ×4, ТВ-тумба». */
+    fun furnitureSummary(room: Room): String =
+        room.furniture
+            .groupingBy { it.type.displayName }
+            .eachCount()
+            .entries
+            .joinToString(", ") { (name, count) -> if (count > 1) "$name ×$count" else name }
+
     fun maxItemsFor(areaSqMeters: Double): Int =
         max(4, min(14, (areaSqMeters / 2.0).toInt() + 3))
 
@@ -93,7 +111,7 @@ object AiLayoutPrompt {
 
         appendLine("МЕБЕЛЬ")
         if (room.furniture.isNotEmpty()) {
-            appendLine("Расставь ровно эти предметы пользователя, ничего не добавляй и не убирай (одна запись в ответе на один предмет):")
+            appendLine("Пользователь САМ выбрал эти предметы. Расставь ровно эти предметы: используй каждый из них, не заменяй на другие, ничего не добавляй и не убирай, размеры не меняй (одна запись в ответе на один предмет). Ты решаешь только, где предмет стоит и куда повёрнут. Если предметов мало, пусть комната останется просторной: это нормально.")
             room.furniture.forEach { f ->
                 appendLine("- ${f.type.name} (${f.type.displayName}): ширина ${fmt(f.width)} м × глубина ${fmt(f.depth)} м, высота ${fmt(f.itemHeight)} м")
             }

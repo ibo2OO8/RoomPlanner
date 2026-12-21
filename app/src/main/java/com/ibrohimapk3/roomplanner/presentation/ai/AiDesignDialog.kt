@@ -36,6 +36,7 @@ import com.ibrohimapk3.roomplanner.domain.model.Furniture
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureCategory
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureType
 import com.ibrohimapk3.roomplanner.domain.model.Room
+import com.ibrohimapk3.roomplanner.domain.ai.AiLayoutPrompt
 import com.ibrohimapk3.roomplanner.domain.ai.AppliedVariant
 import com.ibrohimapk3.roomplanner.presentation.room_editor.AiDesignUiState
 import kotlin.math.max
@@ -65,14 +66,35 @@ fun AiDesignDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = if (room.furniture.isEmpty()) {
-                        "ИИ сам подберёт мебель и расставит её. Выберите, что это за комната."
-                    } else {
-                        "ИИ переставит вашу мебель красивее. Результат можно отменить кнопкой «Отменить»."
-                    },
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                if (room.furniture.isEmpty()) {
+                    Text(
+                        text = "ИИ сам подберёт мебель и расставит её. Выберите, что это за комната.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                } else {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                "Дизайн создаётся на основе вашей мебели",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                AiLayoutPrompt.furnitureSummary(room),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                "ИИ использует именно эти предметы, ничего не заменяет и не добавляет, а только красиво расставляет. " +
+                                    "Результат можно отменить кнопкой «Отменить».",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     selectableRoomTypes.forEach { (category, label) ->

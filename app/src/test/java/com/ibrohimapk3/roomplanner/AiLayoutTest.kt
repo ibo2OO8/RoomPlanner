@@ -15,6 +15,7 @@ import com.ibrohimapk3.roomplanner.domain.geometry.PolygonBuilder
 import com.ibrohimapk3.roomplanner.domain.model.ArchitecturalElement
 import com.ibrohimapk3.roomplanner.domain.model.ArchitecturalElementType
 import com.ibrohimapk3.roomplanner.domain.model.DoorSwingDirection
+import com.ibrohimapk3.roomplanner.domain.model.Furniture
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureCategory
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureType
 import com.ibrohimapk3.roomplanner.domain.model.Room
@@ -317,5 +318,22 @@ class AiLayoutTest {
         val body = GeminiResponse.buildRequestBody("привет \"мир\"\nстрока")
         assertTrue(body.contains("\"responseMimeType\":\"application/json\""))
         assertTrue(body.contains("привет \\\"мир\\\"\\nстрока"))
+    }
+
+    @Test
+    fun `dominant category and furniture summary come from user furniture`() {
+        val base = PolygonBuilder.createRectangle("Комната", 5.0, 4.0, 2.7)
+        fun f(id: String, type: FurnitureType) = Furniture(id, type, type.displayName, 1.0, 1.0, 1.0, 1.0)
+        val room = base.copy(
+            furniture = listOf(
+                f("a", FurnitureType.SOFA), f("b", FurnitureType.TV_STAND),
+                f("c", FurnitureType.CHAIR), f("d", FurnitureType.CHAIR), f("e", FurnitureType.RUG)
+            )
+        )
+        assertEquals(FurnitureCategory.LIVING_ROOM, AiLayoutPrompt.dominantCategory(room.copy(furniture = room.furniture.take(2))))
+        assertEquals(null, AiLayoutPrompt.dominantCategory(base))
+        val summary = AiLayoutPrompt.furnitureSummary(room)
+        assertTrue(summary, summary.contains("Диван") && summary.contains("Стул ×2"))
+        assertTrue(AiLayoutPrompt.build(room, FurnitureCategory.LIVING_ROOM, "").contains("САМ выбрал"))
     }
 }
