@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.PanTool
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Straighten
+import androidx.compose.material.icons.outlined.ViewInAr
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material.icons.outlined.ZoomOut
@@ -81,6 +82,7 @@ import com.ibrohimapk3.roomplanner.core.ui.formatMeters
 import com.ibrohimapk3.roomplanner.domain.geometry.GeometryEngine
 import com.ibrohimapk3.roomplanner.domain.model.ConstraintSeverity
 import com.ibrohimapk3.roomplanner.presentation.ai.AiDesignDialog
+import com.ibrohimapk3.roomplanner.presentation.room3d.Room3DDialog
 import com.ibrohimapk3.roomplanner.presentation.components.SelectedObjectPropertiesPanel
 import com.ibrohimapk3.roomplanner.presentation.furniture.EditorBottomLibraryPanel
 
@@ -94,6 +96,7 @@ fun RoomEditorScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val textMeasurer = rememberTextMeasurer()
     var canvasSize by remember { mutableStateOf(Size.Zero) }
+    var show3d by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -170,6 +173,9 @@ fun RoomEditorScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { show3d = true }) {
+                        Icon(Icons.Outlined.ViewInAr, contentDescription = "Показать в 3D")
+                    }
                     IconButton(onClick = viewModel::undo, enabled = state.canUndo) {
                         Icon(Icons.AutoMirrored.Outlined.Undo, contentDescription = "Отменить")
                     }
@@ -479,6 +485,10 @@ fun RoomEditorScreen(
                 }
             }
         )
+    }
+
+    if (show3d) {
+        Room3DDialog(room = room, onDismiss = { show3d = false })
     }
 
     state.aiDesign?.let { ai ->
