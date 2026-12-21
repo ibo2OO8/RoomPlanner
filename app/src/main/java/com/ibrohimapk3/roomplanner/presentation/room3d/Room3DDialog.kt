@@ -75,7 +75,6 @@ private fun Room3DContent(room: Room, style: RoomStyle, onClose: () -> Unit) {
     var camera by remember(room.id) { mutableStateOf(initialCamera) }
     val minDistance = span * 0.6
     val maxDistance = span * 5.0 + 6.0
-
     val background = MaterialTheme.colorScheme.surfaceVariant
     val outline = Color(0x33000000)
 
