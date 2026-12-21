@@ -2,6 +2,7 @@ package com.ibrohimapk3.roomplanner.presentation.furniture
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,14 +42,9 @@ import androidx.compose.material.icons.outlined.ViewColumn
 import androidx.compose.material.icons.outlined.ViewStream
 import androidx.compose.material.icons.outlined.Weekend
 import androidx.compose.material.icons.outlined.Window
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -58,6 +55,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ibrohimapk3.roomplanner.core.ui.ArchDivider
+import com.ibrohimapk3.roomplanner.core.ui.ArchFilterChip
+import com.ibrohimapk3.roomplanner.core.ui.ArchTokens
 import com.ibrohimapk3.roomplanner.core.ui.formatMeters
 import com.ibrohimapk3.roomplanner.domain.model.ArchitecturalElementType
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureCatalog
@@ -66,6 +66,13 @@ import com.ibrohimapk3.roomplanner.domain.model.FurnitureCategory
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureType
 import com.ibrohimapk3.roomplanner.presentation.room_editor.EditorBottomTab
 import com.ibrohimapk3.roomplanner.presentation.room_editor.PendingPlacement
+import com.ibrohimapk3.roomplanner.ui.theme.ArchBackground
+import com.ibrohimapk3.roomplanner.ui.theme.ArchDivider
+import com.ibrohimapk3.roomplanner.ui.theme.ArchSelection
+import com.ibrohimapk3.roomplanner.ui.theme.ArchSelectionTint
+import com.ibrohimapk3.roomplanner.ui.theme.ArchSurface
+import com.ibrohimapk3.roomplanner.ui.theme.ArchTextPrimary
+import com.ibrohimapk3.roomplanner.ui.theme.ArchTextSecondary
 
 @Composable
 fun EditorBottomLibraryPanel(
@@ -80,31 +87,53 @@ fun EditorBottomLibraryPanel(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        tonalElevation = 4.dp,
-        shadowElevation = 6.dp
+        color = ArchSurface
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            SecondaryTabRow(selectedTabIndex = activeTab.ordinal) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+        ) {
+            ArchDivider()
+
+            Row(modifier = Modifier.fillMaxWidth()) {
                 EditorBottomTab.entries.forEach { tab ->
-                    Tab(
-                        selected = activeTab == tab,
-                        onClick = { onTabSelected(tab) },
-                        text = { Text(tab.title) }
-                    )
+                    val isSelected = activeTab == tab
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { onTabSelected(tab) },
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = tab.title,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (isSelected) ArchTextPrimary else ArchTextSecondary,
+                            modifier = Modifier.padding(vertical = 10.dp)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(2.dp)
+                                .background(if (isSelected) ArchTextPrimary else Color.Transparent)
+                        )
+                    }
                 }
             }
+            ArchDivider()
 
             when (activeTab) {
                 EditorBottomTab.FURNITURE -> {
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         items(FurnitureCategory.entries) { category ->
-                            FilterChip(
+                            ArchFilterChip(
+                                label = category.displayName,
                                 selected = category == selectedCategory,
-                                onClick = { onCategorySelected(category) },
-                                label = { Text(category.displayName) }
+                                onClick = { onCategorySelected(category) }
                             )
                         }
                     }
@@ -127,8 +156,8 @@ fun EditorBottomLibraryPanel(
 
                 EditorBottomTab.ARCHITECTURE -> {
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(ArchitecturalElementType.entries) { elementType ->
                             val isArmed = (pendingPlacement as? PendingPlacement.ArchitecturalItem)?.type == elementType
@@ -151,17 +180,17 @@ private fun FurnitureCatalogCard(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    Card(
+    Surface(
         modifier = Modifier
-            .width(124.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .width(120.dp)
+            .clip(RoundedCornerShape(ArchTokens.CornerRadius))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surfaceContainerHigh
-        )
+        shape = RoundedCornerShape(ArchTokens.CornerRadius),
+        border = BorderStroke(
+            width = if (isSelected) 1.5.dp else ArchTokens.BorderWidth,
+            color = if (isSelected) ArchSelection else ArchDivider
+        ),
+        color = if (isSelected) ArchSelectionTint else ArchBackground
     ) {
         Column(
             modifier = Modifier.padding(10.dp),
@@ -173,16 +202,17 @@ private fun FurnitureCatalogCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(item.defaultColorHex).copy(alpha = 0.2f)),
+                        .size(26.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(ArchSurface)
+                        .border(ArchTokens.BorderWidth, ArchDivider, RoundedCornerShape(6.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = iconForFurniture(item.type),
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = Color(item.defaultColorHex)
+                        modifier = Modifier.size(16.dp),
+                        tint = if (isSelected) ArchSelection else ArchTextPrimary
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
@@ -190,14 +220,14 @@ private fun FurnitureCatalogCard(
             Text(
                 text = item.defaultName,
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Medium,
+                color = ArchTextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = "${formatMeters(item.defaultWidth)} × ${formatMeters(item.defaultDepth)} м",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = ArchTextSecondary
             )
         }
     }
@@ -218,40 +248,49 @@ private fun ArchitecturalElementCard(
         ArchitecturalElementType.OBSTACLE -> "0.80 × 0.60 м"
     }
 
-    Card(
+    Surface(
         modifier = Modifier
-            .width(136.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .width(132.dp)
+            .clip(RoundedCornerShape(ArchTokens.CornerRadius))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surfaceContainerHigh
-        )
+        shape = RoundedCornerShape(ArchTokens.CornerRadius),
+        border = BorderStroke(
+            width = if (isSelected) 1.5.dp else ArchTokens.BorderWidth,
+            color = if (isSelected) ArchSelection else ArchDivider
+        ),
+        color = if (isSelected) ArchSelectionTint else ArchBackground
     ) {
         Column(
             modifier = Modifier.padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Icon(
-                imageVector = iconForArchitectural(type),
-                contentDescription = null,
-                modifier = Modifier.size(22.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(2.dp))
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(ArchSurface)
+                    .border(ArchTokens.BorderWidth, ArchDivider, RoundedCornerShape(6.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = iconForArchitectural(type),
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = if (isSelected) ArchSelection else ArchTextPrimary
+                )
+            }
+            Spacer(modifier = Modifier.height(1.dp))
             Text(
                 text = type.displayName,
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Medium,
+                color = ArchTextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = ArchTextSecondary
             )
         }
     }

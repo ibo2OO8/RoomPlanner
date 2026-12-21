@@ -3,6 +3,7 @@ package com.ibrohimapk3.roomplanner.presentation.components
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,16 +31,14 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,13 +46,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.ibrohimapk3.roomplanner.core.ui.ArchDivider
+import com.ibrohimapk3.roomplanner.core.ui.ArchFilterChip
+import com.ibrohimapk3.roomplanner.core.ui.ArchTokens
+import com.ibrohimapk3.roomplanner.core.ui.ArchToolIconButton
 import com.ibrohimapk3.roomplanner.core.ui.DecimalInputField
+import com.ibrohimapk3.roomplanner.core.ui.archTextFieldColors
 import com.ibrohimapk3.roomplanner.core.ui.formatMeters
 import com.ibrohimapk3.roomplanner.domain.model.ArchitecturalElement
 import com.ibrohimapk3.roomplanner.domain.model.ArchitecturalElementType
 import com.ibrohimapk3.roomplanner.domain.model.DoorSwingDirection
 import com.ibrohimapk3.roomplanner.domain.model.Furniture
 import com.ibrohimapk3.roomplanner.domain.model.Wall
+import com.ibrohimapk3.roomplanner.ui.theme.ArchDivider
+import com.ibrohimapk3.roomplanner.ui.theme.ArchError
+import com.ibrohimapk3.roomplanner.ui.theme.ArchSelection
+import com.ibrohimapk3.roomplanner.ui.theme.ArchSurface
+import com.ibrohimapk3.roomplanner.ui.theme.ArchSurfaceSubtle
+import com.ibrohimapk3.roomplanner.ui.theme.ArchTextPrimary
+import com.ibrohimapk3.roomplanner.ui.theme.ArchTextSecondary
 import kotlin.math.roundToInt
 
 private val FurnitureColorSwatches = listOf(
@@ -107,9 +118,10 @@ fun SelectedObjectPropertiesPanel(
             .animateContentSize(
                 animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
             ),
-        shape = RoundedCornerShape(16.dp),
-        tonalElevation = 6.dp,
-        shadowElevation = 8.dp
+        shape = RoundedCornerShape(ArchTokens.CornerRadiusLarge),
+        color = ArchSurface,
+        border = BorderStroke(ArchTokens.BorderWidth, ArchDivider),
+        shadowElevation = 2.dp
     ) {
         Column(
             modifier = Modifier
@@ -117,7 +129,7 @@ fun SelectedObjectPropertiesPanel(
                 .then(
                     if (isExpanded) {
                         Modifier
-                            .heightIn(max = 260.dp)
+                            .heightIn(max = 264.dp)
                             .verticalScroll(rememberScrollState())
                     } else {
                         Modifier
@@ -129,7 +141,7 @@ fun SelectedObjectPropertiesPanel(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(6.dp))
                     .clickable(onClick = onToggleExpanded),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -137,7 +149,7 @@ fun SelectedObjectPropertiesPanel(
                     imageVector = if (isExpanded) Icons.Outlined.ExpandMore else Icons.Outlined.ExpandLess,
                     contentDescription = if (isExpanded) "Свернуть характеристики" else "Развернуть характеристики",
                     modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = ArchSelection
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -149,7 +161,7 @@ fun SelectedObjectPropertiesPanel(
                             else -> "Свойства"
                         },
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        color = ArchTextPrimary,
                         maxLines = 1
                     )
                     if (!isExpanded) {
@@ -165,7 +177,7 @@ fun SelectedObjectPropertiesPanel(
                             Text(
                                 text = subtitle,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = ArchTextSecondary,
                                 maxLines = 1
                             )
                         }
@@ -174,37 +186,49 @@ fun SelectedObjectPropertiesPanel(
                 if (selectedCount == 1 && selectedFurniture != null && !isExpanded) {
                     IconButton(
                         onClick = { onRotateFurnitureBy(90.0) },
-                        modifier = Modifier.size(34.dp)
+                        modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
                             Icons.AutoMirrored.Outlined.RotateRight,
                             contentDescription = "Повернуть на 90°",
+                            tint = ArchTextPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
                 }
-                IconButton(onClick = onDuplicate, modifier = Modifier.size(34.dp)) {
-                    Icon(Icons.Outlined.ContentCopy, contentDescription = "Дублировать", modifier = Modifier.size(18.dp))
+                IconButton(onClick = onDuplicate, modifier = Modifier.size(32.dp)) {
+                    Icon(
+                        Icons.Outlined.ContentCopy,
+                        contentDescription = "Дублировать",
+                        tint = ArchTextPrimary,
+                        modifier = Modifier.size(17.dp)
+                    )
                 }
-                IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
+                IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
                     Icon(
                         Icons.Outlined.DeleteOutline,
                         contentDescription = "Удалить",
-                        tint = MaterialTheme.colorScheme.error,
+                        tint = ArchError,
                         modifier = Modifier.size(18.dp)
                     )
                 }
-                IconButton(onClick = onClose, modifier = Modifier.size(34.dp)) {
-                    Icon(Icons.Outlined.Close, contentDescription = "Скрыть", modifier = Modifier.size(18.dp))
+                IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
+                    Icon(
+                        Icons.Outlined.Close,
+                        contentDescription = "Скрыть",
+                        tint = ArchTextSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
 
             if (isExpanded) {
+                ArchDivider()
                 if (selectedCount > 1) {
                     Text(
-                        text = "Перетаскивайте выделенную группу на плане или используйте кнопки дублирования / удаления.",
+                        text = "Перетаскивайте выделенную группу на плане или используйте кнопки дублирования и удаления.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = ArchTextSecondary
                     )
                 } else if (selectedFurniture != null) {
                     FurniturePropertiesContent(
@@ -246,18 +270,37 @@ private fun FurniturePropertiesContent(
         OutlinedTextField(
             value = furniture.name,
             onValueChange = { onUpdate(it, null, null, null, null, null, null) },
-            label = { Text("Название") },
+            label = { Text("Название", style = MaterialTheme.typography.labelMedium) },
             singleLine = true,
+            shape = RoundedCornerShape(ArchTokens.CornerRadius),
+            colors = archTextFieldColors(),
             modifier = Modifier.weight(1f)
         )
-        FilledTonalIconButton(onClick = { onRotateBy(-45.0) }) {
-            Icon(Icons.AutoMirrored.Outlined.RotateLeft, contentDescription = "-45°")
-        }
-        FilledTonalIconButton(onClick = { onRotateBy(45.0) }) {
-            Icon(Icons.AutoMirrored.Outlined.RotateRight, contentDescription = "+45°")
-        }
-        TextButton(onClick = { onRotateBy(90.0) }) {
-            Text("+90°")
+        ArchToolIconButton(
+            icon = Icons.AutoMirrored.Outlined.RotateLeft,
+            contentDescription = "-45°",
+            onClick = { onRotateBy(-45.0) }
+        )
+        ArchToolIconButton(
+            icon = Icons.AutoMirrored.Outlined.RotateRight,
+            contentDescription = "+45°",
+            onClick = { onRotateBy(45.0) }
+        )
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(ArchTokens.CornerRadius))
+                .background(ArchSurfaceSubtle)
+                .border(ArchTokens.BorderWidth, ArchDivider, RoundedCornerShape(ArchTokens.CornerRadius))
+                .clickable { onRotateBy(90.0) }
+                .padding(horizontal = 10.dp, vertical = 9.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "+90°",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = ArchTextPrimary
+            )
         }
     }
 
@@ -310,19 +353,18 @@ private fun FurniturePropertiesContent(
             label = "Y",
             modifier = Modifier.weight(1f)
         )
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(2.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FurnitureColorSwatches.take(5).forEach { hex ->
                 val isSelected = furniture.colorHex == hex
                 Box(
                     modifier = Modifier
-                        .size(24.dp)
+                        .size(22.dp)
                         .clip(CircleShape)
                         .background(Color(hex))
                         .border(
-                            width = if (isSelected) 2.5.dp else 1.dp,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.outlineVariant,
+                            width = if (isSelected) 2.dp else 1.dp,
+                            color = if (isSelected) ArchSelection else ArchDivider,
                             shape = CircleShape
                         )
                         .clickable { onUpdate(null, null, null, null, null, null, hex) }
@@ -353,14 +395,18 @@ private fun ArchitecturalElementPropertiesContent(
         Text(
             text = "Привязка к стене",
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = ArchTextSecondary
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
             walls.forEachIndexed { idx, wall ->
-                FilterChip(
+                ArchFilterChip(
+                    label = "Стена ${idx + 1}",
                     selected = element.wallId == wall.id,
-                    onClick = { onUpdate(null, null, null, null, null, null, wall.id, null, null) },
-                    label = { Text("Стена ${idx + 1}") }
+                    useAccentSelection = true,
+                    onClick = { onUpdate(null, null, null, null, null, null, wall.id, null, null) }
                 )
             }
         }
@@ -373,6 +419,7 @@ private fun ArchitecturalElementPropertiesContent(
             Text(
                 text = "Позиция: ${(ratio * 100).roundToInt()}%",
                 style = MaterialTheme.typography.labelMedium,
+                color = ArchTextPrimary,
                 modifier = Modifier.width(92.dp)
             )
             Slider(
@@ -381,6 +428,11 @@ private fun ArchitecturalElementPropertiesContent(
                     onUpdate(null, null, null, null, null, null, null, newRatio.toDouble(), null)
                 },
                 valueRange = 0.08f..0.92f,
+                colors = SliderDefaults.colors(
+                    thumbColor = ArchSelection,
+                    activeTrackColor = ArchSelection,
+                    inactiveTrackColor = ArchDivider
+                ),
                 modifier = Modifier.weight(1f)
             )
         }
@@ -411,14 +463,18 @@ private fun ArchitecturalElementPropertiesContent(
             Text(
                 text = "Открывание двери",
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = ArchTextSecondary
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 DoorSwingDirection.entries.forEach { dir ->
-                    FilterChip(
+                    ArchFilterChip(
+                        label = dir.displayName,
                         selected = element.swingDirection == dir,
-                        onClick = { onUpdate(null, null, null, null, null, null, null, null, dir) },
-                        label = { Text(dir.displayName) }
+                        useAccentSelection = true,
+                        onClick = { onUpdate(null, null, null, null, null, null, null, null, dir) }
                     )
                 }
             }
