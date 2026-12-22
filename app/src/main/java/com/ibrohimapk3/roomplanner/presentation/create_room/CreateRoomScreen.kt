@@ -115,7 +115,11 @@ fun CreateRoomScreen(
                         ),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                     ) {
-                        Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(
+                            Icons.Outlined.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
                         Spacer(modifier = Modifier.width(5.dp))
                         Text("Создать", style = MaterialTheme.typography.labelLarge)
                     }
@@ -210,7 +214,12 @@ private fun DimensionsCreationBody(
                 OutlinedTextField(
                     value = state.roomName,
                     onValueChange = viewModel::setRoomName,
-                    label = { Text("Название комнаты", style = MaterialTheme.typography.labelMedium) },
+                    label = {
+                        Text(
+                            "Название комнаты",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    },
                     singleLine = true,
                     shape = RoundedCornerShape(ArchTokens.CornerRadius),
                     colors = archTextFieldColors(),
@@ -329,7 +338,7 @@ private fun PolygonPreviewCard(
             Text(
                 text = "Углов: ${points.size}",
                 style = MaterialTheme.typography.labelMedium,
-                color = ArchTextSecondary
+                color = ArchTextSecondary,
             )
         }
 
@@ -341,7 +350,11 @@ private fun PolygonPreviewCard(
                 .height(196.dp)
                 .clip(RoundedCornerShape(ArchTokens.CornerRadius))
                 .background(ArchBackground)
-                .border(ArchTokens.BorderWidth, ArchDivider, RoundedCornerShape(ArchTokens.CornerRadius))
+                .border(
+                    ArchTokens.BorderWidth,
+                    ArchDivider,
+                    RoundedCornerShape(ArchTokens.CornerRadius)
+                )
         ) {
             val bounds = GeometryMath.boundingBox(points)
             val viewport = ViewportState().fitToBounds(
@@ -461,7 +474,9 @@ private fun VerticesEditorSection(
                         Icon(
                             Icons.Outlined.DeleteOutline,
                             contentDescription = "Удалить вершину",
-                            tint = if (rows.size > 3) ArchTextSecondary else ArchTextSecondary.copy(alpha = 0.35f),
+                            tint = if (rows.size > 3) ArchTextSecondary else ArchTextSecondary.copy(
+                                alpha = 0.35f
+                            ),
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -547,7 +562,9 @@ private fun SidesAndAnglesEditorSection(
                         Icon(
                             Icons.Outlined.DeleteOutline,
                             contentDescription = "Удалить стену",
-                            tint = if (rows.size > 2) ArchTextSecondary else ArchTextSecondary.copy(alpha = 0.35f),
+                            tint = if (rows.size > 2) ArchTextSecondary else ArchTextSecondary.copy(
+                                alpha = 0.35f
+                            ),
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -558,7 +575,11 @@ private fun SidesAndAnglesEditorSection(
         if (closingSideLength != null) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Замыкающая стена рассчитывается автоматически: ${formatMeters(closingSideLength)} м",
+                text = "Замыкающая стена рассчитывается автоматически: ${
+                    formatMeters(
+                        closingSideLength
+                    )
+                } м",
                 style = MaterialTheme.typography.bodySmall,
                 color = ArchSelection
             )
