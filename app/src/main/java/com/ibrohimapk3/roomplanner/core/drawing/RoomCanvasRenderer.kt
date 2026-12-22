@@ -544,7 +544,7 @@ object RoomCanvasRenderer {
         if (wPx >= 42f && dPx >= 24f) {
             val textStyle = TextStyle(
                 color = style.wallColor,
-                fontSize = 10.sp
+                fontSize = 12.sp
             )
             val measured = textMeasurer.measure(item.name, style = textStyle)
             if (measured.size.width <= wPx - 6f) {
@@ -719,7 +719,7 @@ object RoomCanvasRenderer {
             text = text,
             style = TextStyle(
                 color = textColor,
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 fontFeatureSettings = "tnum"
             )
         )
