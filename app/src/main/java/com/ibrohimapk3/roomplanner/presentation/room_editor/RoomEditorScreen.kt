@@ -5,9 +5,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import com.ibrohimapk3.roomplanner.core.ui.detectEditorCanvasGestures
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.CenterFocusStrong
@@ -39,22 +40,15 @@ import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material.icons.outlined.ZoomOut
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -63,13 +57,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.Lifecycle
@@ -78,6 +72,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ibrohimapk3.roomplanner.core.drawing.RoomCanvasRenderer.drawAdaptiveGrid
 import com.ibrohimapk3.roomplanner.core.drawing.RoomCanvasRenderer.drawRoomScene
+import com.ibrohimapk3.roomplanner.core.ui.ArchDivider
+import com.ibrohimapk3.roomplanner.core.ui.ArchPrimaryButton
+import com.ibrohimapk3.roomplanner.core.ui.ArchTokens
+import com.ibrohimapk3.roomplanner.core.ui.ArchToolIconButton
+import com.ibrohimapk3.roomplanner.core.ui.ArchTopBar
+import com.ibrohimapk3.roomplanner.core.ui.archTextFieldColors
+import com.ibrohimapk3.roomplanner.core.ui.detectEditorCanvasGestures
 import com.ibrohimapk3.roomplanner.core.ui.formatMeters
 import com.ibrohimapk3.roomplanner.domain.geometry.GeometryEngine
 import com.ibrohimapk3.roomplanner.domain.model.ConstraintSeverity
@@ -85,8 +86,18 @@ import com.ibrohimapk3.roomplanner.presentation.ai.AiDesignDialog
 import com.ibrohimapk3.roomplanner.presentation.room3d.Room3DDialog
 import com.ibrohimapk3.roomplanner.presentation.components.SelectedObjectPropertiesPanel
 import com.ibrohimapk3.roomplanner.presentation.furniture.EditorBottomLibraryPanel
+import com.ibrohimapk3.roomplanner.ui.theme.ArchBackground
+import com.ibrohimapk3.roomplanner.ui.theme.ArchDivider
+import com.ibrohimapk3.roomplanner.ui.theme.ArchError
+import com.ibrohimapk3.roomplanner.ui.theme.ArchErrorContainer
+import com.ibrohimapk3.roomplanner.ui.theme.ArchSelection
+import com.ibrohimapk3.roomplanner.ui.theme.ArchSelectionTint
+import com.ibrohimapk3.roomplanner.ui.theme.ArchSurface
+import com.ibrohimapk3.roomplanner.ui.theme.ArchTextPrimary
+import com.ibrohimapk3.roomplanner.ui.theme.ArchTextSecondary
+import com.ibrohimapk3.roomplanner.ui.theme.ArchWarning
+import com.ibrohimapk3.roomplanner.ui.theme.ArchWarningContainer
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoomEditorScreen(
     viewModel: RoomEditorViewModel,
@@ -117,19 +128,33 @@ fun RoomEditorScreen(
     BackHandler(onBack = handleExit)
 
     if (state.isLoading) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ArchBackground),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator(color = ArchTextPrimary)
         }
         return
     }
 
     val room = state.room
     if (state.notFound || room == null) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ArchBackground),
+            contentAlignment = Alignment.Center
+        ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Проект не найден", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = "Проект не найден",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = ArchTextPrimary
+                )
                 Spacer(modifier = Modifier.height(12.dp))
-                Button(onClick = handleExit) { Text("На главный экран") }
+                ArchPrimaryButton(text = "На главный экран", onClick = handleExit)
             }
         }
         return
@@ -138,75 +163,66 @@ fun RoomEditorScreen(
     val roomArea = remember(room.vertices) { GeometryEngine.calculateArea(room) }
 
     Scaffold(
+        containerColor = ArchBackground,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = room.name,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                            IconButton(
-                                onClick = { viewModel.setRenameDialogVisible(true) },
-                                modifier = Modifier.size(28.dp)
-                            ) {
-                                Icon(
-                                    Icons.Outlined.Edit,
-                                    contentDescription = "Переименовать",
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                        Text(
-                            text = "${formatMeters(roomArea)} м² • Потолок ${formatMeters(room.height)} м",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = handleExit) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Назад")
-                    }
+            ArchTopBar(
+                title = room.name,
+                subtitle = "${formatMeters(roomArea)} м²  •  h ${formatMeters(room.height)} м",
+                onNavigateBack = handleExit,
+                onTitleClick = { viewModel.setRenameDialogVisible(true) },
+                titleTrailing = {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = "Переименовать",
+                        modifier = Modifier.size(14.dp),
+                        tint = ArchTextSecondary
+                    )
                 },
                 actions = {
-                    IconButton(onClick = { show3d = true }) {
-                        Icon(Icons.Outlined.ViewInAr, contentDescription = "Показать в 3D")
+                    IconButton(
+                        onClick = { show3d = true },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.ViewInAr,
+                            contentDescription = "Показать в 3D",
+                            tint = ArchTextPrimary,
+                            modifier = Modifier.size(19.dp)
+                        )
                     }
-                    IconButton(onClick = viewModel::undo, enabled = state.canUndo) {
-                        Icon(Icons.AutoMirrored.Outlined.Undo, contentDescription = "Отменить")
+                    IconButton(
+                        onClick = viewModel::undo,
+                        enabled = state.canUndo,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Outlined.Undo,
+                            contentDescription = "Отменить",
+                            tint = if (state.canUndo) ArchTextPrimary else ArchTextSecondary.copy(alpha = 0.4f),
+                            modifier = Modifier.size(19.dp)
+                        )
                     }
-                    IconButton(onClick = viewModel::redo, enabled = state.canRedo) {
-                        Icon(Icons.AutoMirrored.Outlined.Redo, contentDescription = "Повторить")
+                    IconButton(
+                        onClick = viewModel::redo,
+                        enabled = state.canRedo,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Outlined.Redo,
+                            contentDescription = "Повторить",
+                            tint = if (state.canRedo) ArchTextPrimary else ArchTextSecondary.copy(alpha = 0.4f),
+                            modifier = Modifier.size(19.dp)
+                        )
                     }
-                    if (state.warnings.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.setWarningsDialogVisible(true) }) {
-                            BadgedBox(
-                                badge = {
-                                    Badge { Text("${state.warnings.size}") }
-                                }
-                            ) {
-                                Icon(
-                                    Icons.Outlined.WarningAmber,
-                                    contentDescription = "Предупреждения",
-                                    tint = if (state.warnings.any { it.severity == ConstraintSeverity.ERROR }) {
-                                        MaterialTheme.colorScheme.error
-                                    } else {
-                                        Color(0xFFD97706)
-                                    }
-                                )
-                            }
-                        }
-                    }
-                    IconButton(onClick = viewModel::saveNow) {
+                    IconButton(
+                        onClick = viewModel::saveNow,
+                        modifier = Modifier.size(36.dp)
+                    ) {
                         Icon(
                             Icons.Outlined.Save,
                             contentDescription = "Сохранить",
-                            tint = if (state.hasUnsavedChanges) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = if (state.hasUnsavedChanges) ArchSelection else ArchTextSecondary,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
@@ -216,14 +232,14 @@ fun RoomEditorScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(top = innerPadding.calculateTopPadding())
         ) {
-            // Основная рабочая область Canvas
+            // Основная рабочая область 2D-редактора
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .background(Color(0xFFF6F7F9))
+                    .background(ArchBackground)
             ) {
                 Canvas(
                     modifier = Modifier
@@ -268,7 +284,7 @@ fun RoomEditorScreen(
                     )
                 }
 
-                // Верхний левый угол: предупреждения
+                // Верхний левый угол: компактная плашка предупреждений
                 if (state.warnings.isNotEmpty()) {
                     val hasError = state.warnings.any { it.severity == ConstraintSeverity.ERROR }
                     Surface(
@@ -276,10 +292,12 @@ fun RoomEditorScreen(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(10.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (hasError) MaterialTheme.colorScheme.errorContainer
-                        else Color(0xFFFEF3C7),
-                        tonalElevation = 2.dp
+                        shape = RoundedCornerShape(ArchTokens.CornerRadius),
+                        color = if (hasError) ArchErrorContainer else ArchWarningContainer,
+                        border = BorderStroke(
+                            ArchTokens.BorderWidth,
+                            if (hasError) ArchError.copy(alpha = 0.35f) else ArchWarning.copy(alpha = 0.35f)
+                        )
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -289,19 +307,19 @@ fun RoomEditorScreen(
                             Icon(
                                 Icons.Outlined.WarningAmber,
                                 contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                                tint = if (hasError) MaterialTheme.colorScheme.error else Color(0xFFB45309)
+                                modifier = Modifier.size(15.dp),
+                                tint = if (hasError) ArchError else ArchWarning
                             )
                             Text(
                                 text = "${state.warnings.size} предупр.",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (hasError) MaterialTheme.colorScheme.onErrorContainer else Color(0xFF92400E)
+                                color = if (hasError) ArchError else ArchWarning
                             )
                         }
                     }
                 }
 
-                // Правый верхний угол: переключатели режимов и кнопки масштаба
+                // Правый верхний угол: минималистичные инструменты холста и масштаб
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -310,25 +328,25 @@ fun RoomEditorScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        EditorToggleIconButton(
+                        ArchToolIconButton(
                             selected = state.isPanMode,
                             onClick = viewModel::togglePanMode,
                             icon = Icons.Outlined.PanTool,
                             contentDescription = "Перемещение поля"
                         )
-                        EditorToggleIconButton(
+                        ArchToolIconButton(
                             selected = state.snapToGrid,
                             onClick = viewModel::toggleSnapToGrid,
                             icon = Icons.Outlined.GridOn,
                             contentDescription = "Привязка к сетке"
                         )
-                        EditorToggleIconButton(
+                        ArchToolIconButton(
                             selected = state.showDimensions,
                             onClick = viewModel::toggleDimensions,
                             icon = Icons.Outlined.Straighten,
                             contentDescription = "Размеры стен"
                         )
-                        EditorToggleIconButton(
+                        ArchToolIconButton(
                             selected = state.isMultiSelectEnabled,
                             onClick = viewModel::toggleMultiSelect,
                             icon = Icons.Outlined.SelectAll,
@@ -336,24 +354,30 @@ fun RoomEditorScreen(
                         )
                     }
 
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilledTonalIconButton(
-                            onClick = { viewModel.zoomBy(1.25f) },
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Icon(Icons.Outlined.ZoomIn, contentDescription = "Приблизить", modifier = Modifier.size(19.dp))
-                        }
-                        FilledTonalIconButton(
-                            onClick = { viewModel.zoomBy(0.8f) },
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Icon(Icons.Outlined.ZoomOut, contentDescription = "Отдалить", modifier = Modifier.size(19.dp))
-                        }
-                        FilledTonalIconButton(
-                            onClick = { viewModel.fitToScreen(canvasSize) },
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Icon(Icons.Outlined.CenterFocusStrong, contentDescription = "Вписать комнату", modifier = Modifier.size(19.dp))
+                    // Сгруппированная вертикальная панель масштабирования
+                    Surface(
+                        shape = RoundedCornerShape(ArchTokens.CornerRadius),
+                        color = ArchSurface,
+                        border = BorderStroke(ArchTokens.BorderWidth, ArchDivider)
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            ZoomStripButton(
+                                icon = Icons.Outlined.ZoomIn,
+                                contentDescription = "Приблизить",
+                                onClick = { viewModel.zoomBy(1.25f) }
+                            )
+                            ArchDivider(modifier = Modifier.width(36.dp))
+                            ZoomStripButton(
+                                icon = Icons.Outlined.ZoomOut,
+                                contentDescription = "Отдалить",
+                                onClick = { viewModel.zoomBy(0.8f) }
+                            )
+                            ArchDivider(modifier = Modifier.width(36.dp))
+                            ZoomStripButton(
+                                icon = Icons.Outlined.CenterFocusStrong,
+                                contentDescription = "Вписать комнату",
+                                onClick = { viewModel.fitToScreen(canvasSize) }
+                            )
                         }
                     }
                 }
@@ -369,30 +393,30 @@ fun RoomEditorScreen(
                 ) {
                     state.pendingPlacement?.let { pending ->
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            tonalElevation = 4.dp,
-                            shadowElevation = 4.dp
+                            shape = RoundedCornerShape(ArchTokens.CornerRadius),
+                            color = ArchSelectionTint,
+                            border = BorderStroke(ArchTokens.BorderWidth, ArchSelection),
+                            shadowElevation = 2.dp
                         ) {
                             Row(
-                                modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                                modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
                                     text = "Нажмите на пустой холст: ${pending.displayName}",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    color = ArchTextPrimary
                                 )
                                 IconButton(
                                     onClick = viewModel::cancelPendingPlacement,
-                                    modifier = Modifier.size(28.dp)
+                                    modifier = Modifier.size(26.dp)
                                 ) {
                                     Icon(
                                         Icons.Outlined.Close,
                                         contentDescription = "Отменить размещение",
-                                        modifier = Modifier.size(18.dp),
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                        modifier = Modifier.size(16.dp),
+                                        tint = ArchSelection
                                     )
                                 }
                             }
@@ -444,17 +468,26 @@ fun RoomEditorScreen(
     if (state.showWarningsDialog) {
         AlertDialog(
             onDismissRequest = { viewModel.setWarningsDialogVisible(false) },
-            title = { Text("Геометрические предупреждения") },
+            containerColor = ArchSurface,
+            shape = RoundedCornerShape(ArchTokens.CornerRadiusLarge),
+            title = {
+                Text(
+                    text = "Геометрические предупреждения",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = ArchTextPrimary
+                )
+            },
             text = {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(state.warnings, key = { it.id }) { warning ->
                         val isError = warning.severity == ConstraintSeverity.ERROR
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (isError) MaterialTheme.colorScheme.errorContainer
-                            else Color(0xFFFEF3C7)
+                            shape = RoundedCornerShape(ArchTokens.CornerRadius),
+                            color = if (isError) ArchErrorContainer else ArchWarningContainer,
+                            border = BorderStroke(
+                                ArchTokens.BorderWidth,
+                                if (isError) ArchError.copy(alpha = 0.25f) else ArchWarning.copy(alpha = 0.25f)
+                            )
                         ) {
                             Row(
                                 modifier = Modifier
@@ -465,14 +498,15 @@ fun RoomEditorScreen(
                                 Icon(
                                     Icons.Outlined.WarningAmber,
                                     contentDescription = null,
-                                    tint = if (isError) MaterialTheme.colorScheme.error else Color(0xFFB45309),
-                                    modifier = Modifier.size(18.dp)
+                                    tint = if (isError) ArchError else ArchWarning,
+                                    modifier = Modifier.size(17.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = warning.message,
                                     style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Medium
+                                    fontWeight = FontWeight.Medium,
+                                    color = ArchTextPrimary
                                 )
                             }
                         }
@@ -481,7 +515,7 @@ fun RoomEditorScreen(
             },
             confirmButton = {
                 TextButton(onClick = { viewModel.setWarningsDialogVisible(false) }) {
-                    Text("Закрыть")
+                    Text("Закрыть", color = ArchTextPrimary)
                 }
             }
         )
@@ -520,24 +554,34 @@ fun RoomEditorScreen(
         var draftName by remember(room.name) { mutableStateOf(room.name) }
         AlertDialog(
             onDismissRequest = { viewModel.setRenameDialogVisible(false) },
-            title = { Text("Переименовать проект") },
+            containerColor = ArchSurface,
+            shape = RoundedCornerShape(ArchTokens.CornerRadiusLarge),
+            title = {
+                Text(
+                    text = "Переименовать проект",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = ArchTextPrimary
+                )
+            },
             text = {
                 OutlinedTextField(
                     value = draftName,
                     onValueChange = { draftName = it },
-                    label = { Text("Название комнаты") },
+                    label = { Text("Название комнаты", style = MaterialTheme.typography.labelMedium) },
                     singleLine = true,
+                    shape = RoundedCornerShape(ArchTokens.CornerRadius),
+                    colors = archTextFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
             },
             confirmButton = {
                 TextButton(onClick = { viewModel.renameRoom(draftName) }) {
-                    Text("Сохранить")
+                    Text("Сохранить", color = ArchTextPrimary, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { viewModel.setRenameDialogVisible(false) }) {
-                    Text("Отмена")
+                    Text("Отмена", color = ArchTextSecondary)
                 }
             }
         )
@@ -545,22 +589,23 @@ fun RoomEditorScreen(
 }
 
 @Composable
-private fun EditorToggleIconButton(
-    selected: Boolean,
-    onClick: () -> Unit,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    contentDescription: String
+private fun ZoomStripButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit
 ) {
-    FilledTonalIconButton(
-        onClick = onClick,
-        modifier = Modifier.size(38.dp),
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-            contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-            else MaterialTheme.colorScheme.onSurface
-        )
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(19.dp))
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = ArchTextPrimary,
+            modifier = Modifier.size(18.dp)
+        )
     }
 }

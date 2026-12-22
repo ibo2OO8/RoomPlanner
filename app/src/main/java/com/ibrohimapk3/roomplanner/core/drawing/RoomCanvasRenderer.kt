@@ -35,16 +35,18 @@ import kotlin.math.floor
 import kotlin.math.sin
 
 data class EditorRenderStyle(
-    val backgroundColor: Color = Color(0xFFF6F7F9),
-    val minorGridColor: Color = Color(0xFFE5E8EE),
-    val majorGridColor: Color = Color(0xFFCFD5E0),
+    val backgroundColor: Color = Color(0xFFF5F6F7),
+    val minorGridColor: Color = Color(0xFFE9EAEC),
+    val majorGridColor: Color = Color(0xFFDADCE0),
     val floorFillColor: Color = Color(0xFFFFFFFF),
-    val wallColor: Color = Color(0xFF2E3440),
-    val dimensionBgColor: Color = Color(0xEEFFFFFF),
-    val dimensionTextColor: Color = Color(0xFF334155),
-    val selectionColor: Color = Color(0xFF2563EB),
-    val errorColor: Color = Color(0xFFDC2626),
-    val warningColor: Color = Color(0xFFD97706)
+    val wallColor: Color = Color(0xFF252525),
+    val dimensionBgColor: Color = Color(0xF5FFFFFF),
+    val dimensionBorderColor: Color = Color(0xFFE5E5E5),
+    val dimensionTextColor: Color = Color(0xFF252525),
+    val selectionColor: Color = Color(0xFF4A90E2),
+    val accentColor: Color = Color(0xFFB89B78),
+    val errorColor: Color = Color(0xFFD32F2F),
+    val warningColor: Color = Color(0xFFB76E00)
 )
 
 object RoomCanvasRenderer {
@@ -292,16 +294,16 @@ object RoomCanvasRenderer {
                     )
                     // Коробка по краям
                     drawLine(
-                        color = Color(0xFF795548),
+                        color = style.wallColor,
                         start = Offset(topLeft.x, topLeft.y),
                         end = Offset(topLeft.x, topLeft.y + dPx),
-                        strokeWidth = 3f
+                        strokeWidth = 2.6f
                     )
                     drawLine(
-                        color = Color(0xFF795548),
+                        color = style.wallColor,
                         start = Offset(topLeft.x + wPx, topLeft.y),
                         end = Offset(topLeft.x + wPx, topLeft.y + dPx),
-                        strokeWidth = 3f
+                        strokeWidth = 2.6f
                     )
 
                     // Направление открывания двери
@@ -318,10 +320,10 @@ object RoomCanvasRenderer {
                     val leafEndY = hingeY + swingIntoRoom * wPx
 
                     drawLine(
-                        color = Color(0xFF6D4C41),
+                        color = style.wallColor,
                         start = Offset(hingeX, hingeY),
                         end = Offset(hingeX, leafEndY),
-                        strokeWidth = 3.2f,
+                        strokeWidth = 2.8f,
                         cap = StrokeCap.Round
                     )
 
@@ -333,7 +335,7 @@ object RoomCanvasRenderer {
                         else -> 180f
                     }
                     drawArc(
-                        color = Color(0xFF8D6E63),
+                        color = style.accentColor,
                         startAngle = startAngle,
                         sweepAngle = 90f,
                         useCenter = false,
@@ -341,35 +343,35 @@ object RoomCanvasRenderer {
                         size = Size(wPx * 2f, wPx * 2f),
                         style = Stroke(
                             width = 1.6f,
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 5f))
                         )
                     )
                 }
 
                 ArchitecturalElementType.WINDOW -> {
                     drawRect(
-                        color = Color(0xFFE0F2FE),
+                        color = Color(0xFFEDF4FC),
                         topLeft = topLeft,
                         size = rectSize
                     )
                     drawRect(
-                        color = Color(0xFF0284C7),
+                        color = style.selectionColor,
                         topLeft = topLeft,
                         size = rectSize,
-                        style = Stroke(width = 2f)
+                        style = Stroke(width = 1.8f)
                     )
                     drawLine(
-                        color = Color(0xFF0284C7),
+                        color = style.selectionColor,
                         start = Offset(topLeft.x, center.y),
                         end = Offset(topLeft.x + wPx, center.y),
-                        strokeWidth = 1.6f
+                        strokeWidth = 1.4f
                     )
                 }
 
                 ArchitecturalElementType.PARTITION,
                 ArchitecturalElementType.INNER_WALL -> {
                     drawRect(
-                        color = Color(0xFF475569),
+                        color = Color(0xFF4B4E53),
                         topLeft = topLeft,
                         size = rectSize
                     )
@@ -377,13 +379,13 @@ object RoomCanvasRenderer {
                         color = style.wallColor,
                         topLeft = topLeft,
                         size = rectSize,
-                        style = Stroke(width = 1.5f)
+                        style = Stroke(width = 1.4f)
                     )
                 }
 
                 ArchitecturalElementType.COLUMN -> {
                     drawRect(
-                        color = Color(0xFF64748B),
+                        color = Color(0xFFE6E8EB),
                         topLeft = topLeft,
                         size = rectSize
                     )
@@ -391,35 +393,35 @@ object RoomCanvasRenderer {
                         color = style.wallColor,
                         topLeft = topLeft,
                         size = rectSize,
-                        style = Stroke(width = 2f)
+                        style = Stroke(width = 1.8f)
                     )
                     drawLine(
-                        color = Color(0xFFCBD5E1),
+                        color = Color(0xFF858585),
                         start = topLeft,
                         end = Offset(topLeft.x + wPx, topLeft.y + dPx),
-                        strokeWidth = 1.4f
+                        strokeWidth = 1.2f
                     )
                     drawLine(
-                        color = Color(0xFFCBD5E1),
+                        color = Color(0xFF858585),
                         start = Offset(topLeft.x + wPx, topLeft.y),
                         end = Offset(topLeft.x, topLeft.y + dPx),
-                        strokeWidth = 1.4f
+                        strokeWidth = 1.2f
                     )
                 }
 
                 ArchitecturalElementType.OBSTACLE -> {
                     drawRoundRect(
-                        color = Color(0xFFFDE68A),
+                        color = style.accentColor.copy(alpha = 0.22f),
                         topLeft = topLeft,
                         size = rectSize,
-                        cornerRadius = CornerRadius(6f, 6f)
+                        cornerRadius = CornerRadius(4f, 4f)
                     )
                     drawRoundRect(
-                        color = Color(0xFFD97706),
+                        color = style.accentColor,
                         topLeft = topLeft,
                         size = rectSize,
-                        cornerRadius = CornerRadius(6f, 6f),
-                        style = Stroke(width = 2f)
+                        cornerRadius = CornerRadius(4f, 4f),
+                        style = Stroke(width = 1.8f)
                     )
                 }
             }
@@ -471,33 +473,33 @@ object RoomCanvasRenderer {
             if (item.type == FurnitureType.PLANT) {
                 val radius = minOf(wPx, dPx) / 2f
                 drawCircle(
-                    color = baseColor.copy(alpha = 0.85f),
+                    color = baseColor.copy(alpha = 0.28f),
                     radius = radius,
                     center = center
                 )
                 drawCircle(
-                    color = Color(0xFF2E7D32),
+                    color = Color(0xFF3E6B48),
                     radius = radius,
                     center = center,
-                    style = Stroke(width = 2f)
+                    style = Stroke(width = 1.6f)
                 )
             } else {
                 drawRoundRect(
-                    color = baseColor.copy(alpha = if (item.type == FurnitureType.RUG) 0.45f else 0.85f),
+                    color = baseColor.copy(alpha = if (item.type == FurnitureType.RUG) 0.16f else 0.24f),
                     topLeft = topLeft,
                     size = rectSize,
-                    cornerRadius = CornerRadius(6f, 6f)
+                    cornerRadius = CornerRadius(4f, 4f)
                 )
                 drawRoundRect(
-                    color = Color(0xFF1E293B).copy(alpha = 0.45f),
+                    color = style.wallColor.copy(alpha = if (item.type == FurnitureType.RUG) 0.4f else 0.85f),
                     topLeft = topLeft,
                     size = rectSize,
-                    cornerRadius = CornerRadius(6f, 6f),
-                    style = Stroke(width = 1.6f)
+                    cornerRadius = CornerRadius(4f, 4f),
+                    style = Stroke(width = if (item.type == FurnitureType.RUG) 1.2f else 1.6f)
                 )
 
                 // Схематичные детали вида сверху
-                drawFurnitureTopDownDetails(item.type, topLeft, rectSize)
+                drawFurnitureTopDownDetails(item.type, topLeft, rectSize, style)
             }
 
             if (isError || isWarning || isSelected) {
@@ -510,8 +512,8 @@ object RoomCanvasRenderer {
                     color = strokeColor,
                     topLeft = Offset(topLeft.x - 4f, topLeft.y - 4f),
                     size = Size(wPx + 8f, dPx + 8f),
-                    cornerRadius = CornerRadius(8f, 8f),
-                    style = Stroke(width = if (isSelected) 3f else 2.5f)
+                    cornerRadius = CornerRadius(5f, 5f),
+                    style = Stroke(width = if (isSelected) 2.5f else 2.2f)
                 )
             }
 
@@ -522,18 +524,18 @@ object RoomCanvasRenderer {
                     color = style.selectionColor,
                     start = Offset(center.x, topLeft.y - 4f),
                     end = handlePos,
-                    strokeWidth = 2f
+                    strokeWidth = 1.8f
                 )
                 drawCircle(
                     color = Color.White,
-                    radius = 11f,
+                    radius = 10f,
                     center = handlePos
                 )
                 drawCircle(
                     color = style.selectionColor,
-                    radius = 11f,
+                    radius = 10f,
                     center = handlePos,
-                    style = Stroke(width = 2.5f)
+                    style = Stroke(width = 2.4f)
                 )
             }
         }
@@ -541,7 +543,7 @@ object RoomCanvasRenderer {
         // Подпись предмета при достаточном размере на экране
         if (wPx >= 42f && dPx >= 24f) {
             val textStyle = TextStyle(
-                color = if (item.type == FurnitureType.RUG) Color(0xFF334155) else Color.White,
+                color = style.wallColor,
                 fontSize = 10.sp
             )
             val measured = textMeasurer.measure(item.name, style = textStyle)
@@ -560,11 +562,12 @@ object RoomCanvasRenderer {
     private fun DrawScope.drawFurnitureTopDownDetails(
         type: FurnitureType,
         topLeft: Offset,
-        rectSize: Size
+        rectSize: Size,
+        style: EditorRenderStyle
     ) {
         val w = rectSize.width
         val d = rectSize.height
-        val detailColor = Color.White.copy(alpha = 0.35f)
+        val detailColor = style.wallColor.copy(alpha = 0.22f)
         when (type) {
             FurnitureType.SOFA, FurnitureType.ARMCHAIR -> {
                 // Спинка и подлокотники
@@ -590,23 +593,23 @@ object RoomCanvasRenderer {
                 val pillowH = d * 0.2f
                 if (type == FurnitureType.DOUBLE_BED) {
                     drawRoundRect(
-                        color = Color.White.copy(alpha = 0.6f),
+                        color = Color.White.copy(alpha = 0.8f),
                         topLeft = Offset(topLeft.x + w * 0.08f, topLeft.y + d * 0.06f),
                         size = Size(w * 0.38f, pillowH),
-                        cornerRadius = CornerRadius(4f, 4f)
+                        cornerRadius = CornerRadius(3f, 3f)
                     )
                     drawRoundRect(
-                        color = Color.White.copy(alpha = 0.6f),
+                        color = Color.White.copy(alpha = 0.8f),
                         topLeft = Offset(topLeft.x + w * 0.54f, topLeft.y + d * 0.06f),
                         size = Size(w * 0.38f, pillowH),
-                        cornerRadius = CornerRadius(4f, 4f)
+                        cornerRadius = CornerRadius(3f, 3f)
                     )
                 } else {
                     drawRoundRect(
-                        color = Color.White.copy(alpha = 0.6f),
+                        color = Color.White.copy(alpha = 0.8f),
                         topLeft = Offset(topLeft.x + w * 0.12f, topLeft.y + d * 0.06f),
                         size = Size(w * 0.76f, pillowH),
-                        cornerRadius = CornerRadius(4f, 4f)
+                        cornerRadius = CornerRadius(3f, 3f)
                     )
                 }
             }
@@ -714,10 +717,14 @@ object RoomCanvasRenderer {
     ) {
         val measured = textMeasurer.measure(
             text = text,
-            style = TextStyle(color = textColor, fontSize = 11.sp)
+            style = TextStyle(
+                color = textColor,
+                fontSize = 10.sp,
+                fontFeatureSettings = "tnum"
+            )
         )
-        val padH = 6f
-        val padV = 3f
+        val padH = 5f
+        val padV = 2.5f
         val pillW = measured.size.width + padH * 2f
         val pillH = measured.size.height + padV * 2f
         val topLeft = Offset(center.x - pillW / 2f, center.y - pillH / 2f)
@@ -725,13 +732,13 @@ object RoomCanvasRenderer {
             color = bgColor,
             topLeft = topLeft,
             size = Size(pillW, pillH),
-            cornerRadius = CornerRadius(6f, 6f)
+            cornerRadius = CornerRadius(4f, 4f)
         )
         drawRoundRect(
-            color = Color(0xFFCBD5E1),
+            color = Color(0xFFDADCE0),
             topLeft = topLeft,
             size = Size(pillW, pillH),
-            cornerRadius = CornerRadius(6f, 6f),
+            cornerRadius = CornerRadius(4f, 4f),
             style = Stroke(width = 1f)
         )
         drawText(
