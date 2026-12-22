@@ -87,7 +87,7 @@ fun AiDesignDialog(
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             Text(
-                                "ИИ использует именно эти предметы, ничего не заменяет и не добавляет, а только красиво расставляет. " +
+                                "ИИ обязательно использует эти предметы и может добавить недостающее, но не повторяет то, что у вас уже есть. " +
                                     "Результат можно отменить кнопкой «Отменить».",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -168,7 +168,9 @@ private fun VariantCard(room: Room, variant: AppliedVariant, onApply: () -> Unit
                 " · не поместилось: " + variant.unplaced.joinToString(", ") { typeName(it) }
             }
             Text(
-                text = "Предметов: ${variant.furnitureCount}$unplacedText",
+                text = "Предметов: ${variant.furnitureCount}" +
+                    (if (variant.addedCount > 0) " (добавлено ИИ: ${variant.addedCount})" else "") +
+                    unplacedText,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

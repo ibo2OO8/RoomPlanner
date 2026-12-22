@@ -4,6 +4,7 @@ import com.ibrohimapk3.roomplanner.data.ai.GeminiResponse
 import com.ibrohimapk3.roomplanner.domain.ai.AiLayoutApplier
 import com.ibrohimapk3.roomplanner.domain.ai.AiLayoutParser
 import com.ibrohimapk3.roomplanner.domain.ai.AiLayoutPlanner
+import com.ibrohimapk3.roomplanner.domain.ai.AiAdditionPolicy
 import com.ibrohimapk3.roomplanner.domain.ai.AiLayoutPrompt
 import com.ibrohimapk3.roomplanner.domain.ai.AiLayoutVariant
 import com.ibrohimapk3.roomplanner.domain.ai.AiPlacedItem
@@ -82,10 +83,14 @@ class AiLayoutTest {
         val room = AutoPlacer.place(livingRoom(), listOf(FurnitureType.SOFA, FurnitureType.TV_STAND)).room
         val prompt = AiLayoutPrompt.build(room, FurnitureCategory.LIVING_ROOM, "")
 
-        assertTrue(prompt.contains("ровно эти предметы"))
-        assertTrue(prompt.contains("- SOFA"))
-        assertTrue(prompt.contains("- TV_STAND"))
-        assertFalse(prompt.contains("- ARMCHAIR"))
+        val required = prompt.substringAfter("ОБЯЗАТЕЛЬНЫЕ").substringBefore("МОЖНО ДОБАВИТЬ")
+        val extras = prompt.substringAfter("МОЖНО ДОБАВИТЬ")
+        assertTrue(required.contains("- SOFA"))
+        assertTrue(required.contains("- TV_STAND"))
+        assertFalse(required.contains("- ARMCHAIR"))
+        assertTrue("кресло можно добавить", extras.contains("- ARMCHAIR"))
+        assertFalse("второй диван добавлять нельзя", extras.contains("- SOFA"))
+        assertFalse("вторую ТВ-тумбу добавлять нельзя", extras.contains("- TV_STAND"))
     }
 
     // ---------- Разбор ответа ----------
@@ -204,25 +209,62 @@ class AiLayoutTest {
     }
 
     @Test
-    fun `user furniture is kept with its ids extras are ignored and skipped items are placed`() {
+    fun `user furniture is kept with its ids foreign-room extras are ignored and skipped items are placed`() {
         val start = AutoPlacer.place(livingRoom(), listOf(FurnitureType.SOFA, FurnitureType.TV_STAND)).room
         val ids = start.furniture.map { it.id }.toSet()
         val variant = AiLayoutVariant(
             "v", "",
             listOf(
                 AiPlacedItem(FurnitureType.SOFA, 2.5, 0.55, Facing.SOUTH),
-                AiPlacedItem(FurnitureType.WARDROBE, 4.5, 2.0, Facing.WEST) // такого у пользователя нет
+                AiPlacedItem(FurnitureType.WARDROBE, 4.5, 2.0, Facing.WEST) // шкаф — не для гостиной, добавка отклоняется
                 // ТВ-тумбу ИИ «забыл»
             )
         )
 
-        val applied = AiLayoutApplier.apply(start, variant, start.furniture)
+        val applied = AiLayoutApplier.apply(start, variant, start.furniture, FurnitureCategory.LIVING_ROOM)
 
         assertEquals(ids, applied.room.furniture.map { it.id }.toSet().intersect(ids))
         assertEquals(2, applied.furnitureCount)
         assertTrue(applied.room.furniture.none { it.type == FurnitureType.WARDROBE })
         assertEquals(1, applied.filledByRules)
         assertNoWarnings(applied.room)
+    }
+
+    @Test
+    fun `ai may add new items but keeps all user items and never repeats their types`() {
+        val start = AutoPlacer.place(livingRoom(), listOf(FurnitureType.SOFA, FurnitureType.TV_STAND)).room
+        val userIds = start.furniture.map { it.id }.toSet()
+        val variant = AiLayoutVariant(
+            "v", "",
+            listOf(
+                AiPlacedItem(FurnitureType.SOFA, 2.5, 0.55, Facing.SOUTH),
+                AiPlacedItem(FurnitureType.TV_STAND, 2.5, 3.68, Facing.NORTH),
+                AiPlacedItem(FurnitureType.COFFEE_TABLE, 2.5, 1.75, Facing.SOUTH), // новая добавка
+                AiPlacedItem(FurnitureType.SOFA, 0.6, 2.0, Facing.EAST),          // второй диван — запрещено
+                AiPlacedItem(FurnitureType.COFFEE_TABLE, 4.0, 2.0, Facing.SOUTH)  // второй столик — запрещено
+            )
+        )
+
+        val applied = AiLayoutApplier.apply(start, variant, start.furniture, FurnitureCategory.LIVING_ROOM)
+        val types = applied.room.furniture.map { it.type }
+
+        assertEquals(userIds, applied.room.furniture.map { it.id }.toSet().intersect(userIds))
+        assertEquals(1, types.count { it == FurnitureType.SOFA })
+        assertEquals(1, types.count { it == FurnitureType.TV_STAND })
+        assertEquals(1, types.count { it == FurnitureType.COFFEE_TABLE })
+        assertEquals(1, applied.addedCount)
+        assertNoWarnings(applied.room)
+    }
+
+    @Test
+    fun `addition policy tops up chairs to a set but not past it`() {
+        fun chair(i: Int) = Furniture("c$i", FurnitureType.CHAIR, "Стул", 1.0, 1.0, 0.45, 0.45)
+        assertEquals(4, AiAdditionPolicy.remainingFor(FurnitureType.CHAIR, emptyList()))
+        assertEquals(1, AiAdditionPolicy.remainingFor(FurnitureType.CHAIR, listOf(chair(1), chair(2), chair(3))))
+        assertEquals(0, AiAdditionPolicy.remainingFor(FurnitureType.CHAIR, (1..5).map { chair(it) }))
+        assertEquals(1, AiAdditionPolicy.remainingFor(FurnitureType.RUG, emptyList()))
+        assertEquals(1, AiAdditionPolicy.maxAdditions(3.0))
+        assertEquals(6, AiAdditionPolicy.maxAdditions(60.0))
     }
 
     // ---------- Планировщик ----------
@@ -286,10 +328,12 @@ class AiLayoutTest {
 
         assertTrue(plan.variants.isNotEmpty())
         plan.variants.forEach { variant ->
-            assertEquals(
-                start.furniture.map { it.type }.sortedBy { it.name },
-                variant.room.furniture.map { it.type }.sortedBy { it.name }
-            )
+            val types = variant.room.furniture.map { it.type }
+            // все предметы пользователя на месте, каждый ровно один раз
+            start.furniture.forEach { assertEquals(1, types.count { type -> type == it.type }) }
+            // ИИ мог добавить только новое (ковёр), без повторов
+            assertEquals(types.size, types.toSet().size)
+            assertTrue(variant.room.furniture.size - start.furniture.size == variant.addedCount)
             assertNoWarnings(variant.room)
         }
     }
@@ -334,6 +378,6 @@ class AiLayoutTest {
         assertEquals(null, AiLayoutPrompt.dominantCategory(base))
         val summary = AiLayoutPrompt.furnitureSummary(room)
         assertTrue(summary, summary.contains("Диван") && summary.contains("Стул ×2"))
-        assertTrue(AiLayoutPrompt.build(room, FurnitureCategory.LIVING_ROOM, "").contains("САМ выбрал"))
+        assertTrue(AiLayoutPrompt.build(room, FurnitureCategory.LIVING_ROOM, "").contains("Он выбрал их сам"))
     }
 }

@@ -111,9 +111,23 @@ object AiLayoutPrompt {
 
         appendLine("МЕБЕЛЬ")
         if (room.furniture.isNotEmpty()) {
-            appendLine("Пользователь САМ выбрал эти предметы. Расставь ровно эти предметы: используй каждый из них, не заменяй на другие, ничего не добавляй и не убирай, размеры не меняй (одна запись в ответе на один предмет). Ты решаешь только, где предмет стоит и куда повёрнут. Если предметов мало, пусть комната останется просторной: это нормально.")
+            appendLine("ОБЯЗАТЕЛЬНЫЕ предметы пользователя. Он выбрал их сам: используй каждый, не заменяй другими и не убирай, размеры не меняй (одна запись в ответе на один предмет):")
             room.furniture.forEach { f ->
                 appendLine("- ${f.type.name} (${f.type.displayName}): ширина ${fmt(f.width)} м × глубина ${fmt(f.depth)} м, высота ${fmt(f.itemHeight)} м")
+            }
+            val extras = AiAdditionPolicy.candidates(room, roomType)
+            val extraLimit = AiAdditionPolicy.maxAdditions(area)
+            if (extras.isNotEmpty()) {
+                appendLine()
+                appendLine(
+                    "МОЖНО ДОБАВИТЬ недостающее для красоты и удобства: не больше $extraLimit новых предметов, только из этого списка, " +
+                        "и только если это правда улучшает комнату (в тесной комнате лучше обойтись без добавок). " +
+                        "Не повторяй то, что уже есть у пользователя: второй диван, второй шкаф и т. п. не добавляй. " +
+                        "Стулья и тумбочки можно докомплектовать до набора. Каждый добавленный предмет и каждый вариант должен отличаться от других:"
+                )
+                extras.forEach { c ->
+                    appendLine("- ${c.type.name} (${c.type.displayName}): ширина ${fmt(c.defaultWidth)} м × глубина ${fmt(c.defaultDepth)} м, высота ${fmt(c.defaultHeight)} м")
+                }
             }
         } else {
             val limit = maxItemsFor(area)

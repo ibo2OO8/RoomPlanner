@@ -3,6 +3,7 @@ package com.ibrohimapk3.roomplanner.domain.ai
 import com.ibrohimapk3.roomplanner.domain.geometry.GeometryEngine
 import com.ibrohimapk3.roomplanner.domain.model.Furniture
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureCatalog
+import com.ibrohimapk3.roomplanner.domain.model.FurnitureCategory
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureType
 import com.ibrohimapk3.roomplanner.domain.model.Room
 import com.ibrohimapk3.roomplanner.domain.placement.AutoPlacer
@@ -33,7 +34,12 @@ object AiLayoutApplier {
      * @param templates мебель пользователя, которую нужно переставить. Если список пуст,
      *        ИИ сам выбирает набор и размеры берутся из каталога.
      */
-    fun apply(baseRoom: Room, variant: AiLayoutVariant, templates: List<Furniture>): AppliedVariant {
+    fun apply(
+        baseRoom: Room,
+        variant: AiLayoutVariant,
+        templates: List<Furniture>,
+        roomType: FurnitureCategory? = null
+    ): AppliedVariant {
         var room = baseRoom.copy(furniture = emptyList())
         val keepUserSet = templates.isNotEmpty()
         val queues: Map<FurnitureType, ArrayDeque<Furniture>> =
@@ -43,12 +49,22 @@ object AiLayoutApplier {
         val rejected = mutableListOf<Furniture>()
         var exact = 0
         var adjusted = 0
+        val maxAdditions = AiAdditionPolicy.maxAdditions(GeometryEngine.calculateArea(room))
+        val allowedAdditionTypes = roomType?.let { type -> AiLayoutPrompt.catalogFor(type).map { it.type }.toSet() }
+        val addedByType = mutableMapOf<FurnitureType, Int>()
+        var added = 0
 
         for (item in variant.items) {
             if (room.furniture.size >= MAX_ITEMS) break
-            val template = if (keepUserSet) {
-                queues[item.type]?.removeFirstOrNull() ?: continue // лишний предмет, которого у пользователя нет
-            } else null
+            val template = if (keepUserSet) queues[item.type]?.removeFirstOrNull() else null
+            // У пользователя уже есть мебель, а этого предмета среди неё нет (или он закончился) — это добавка от ИИ.
+            val isAddition = keepUserSet && template == null
+            if (isAddition) {
+                val allowed = added < maxAdditions &&
+                    (allowedAdditionTypes == null || item.type in allowedAdditionTypes) &&
+                    (addedByType[item.type] ?: 0) < AiAdditionPolicy.remainingFor(item.type, templates)
+                if (!allowed) continue
+            }
 
             val facing = item.facing ?: facingTowards(bounds.centerX - item.x, bounds.centerY - item.y)
             val start = (template ?: fromCatalog(item.type)).copy(
@@ -58,8 +74,13 @@ object AiLayoutApplier {
             )
             val fit = findFit(room, start)
             if (fit == null) {
-                rejected += start
+                // Предмет пользователя ищет место по правилам, а необязательная добавка от ИИ просто отбрасывается.
+                if (!isAddition) rejected += start
                 continue
+            }
+            if (isAddition) {
+                added++
+                addedByType[item.type] = (addedByType[item.type] ?: 0) + 1
             }
             room = room.copy(furniture = room.furniture + fit.first)
             if (fit.second) adjusted++ else exact++
@@ -77,7 +98,8 @@ object AiLayoutApplier {
             aiAdjusted = adjusted,
             filledByRules = filled?.placed?.size ?: 0,
             unplaced = filled?.unplaced.orEmpty(),
-            fromAi = true
+            fromAi = true,
+            addedCount = added
         )
     }
 

@@ -34,7 +34,7 @@ class AiLayoutPlanner(private val service: LayoutAiService) {
         }
 
         val applied = parsed.variants
-            .map { AiLayoutApplier.apply(room, it, room.furniture) }
+            .map { AiLayoutApplier.apply(room, it, room.furniture, roomType) }
             .filter { it.furnitureCount > 0 }
             .distinctBy { variant ->
                 variant.room.furniture.map { "${it.type}:${it.x}:${it.y}:${it.rotation}" }.sorted()

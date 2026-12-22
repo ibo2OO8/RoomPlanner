@@ -59,6 +59,7 @@ data class AiParseResult(
  * @property aiAdjusted сколько предметов пришлось чуть сдвинуть (ИИ ошибся на несколько сантиметров);
  * @property filledByRules сколько предметов поставила авторасстановка вместо отброшенных вариантов ИИ;
  * @property unplaced типы мебели, для которых места не нашлось;
+ * @property addedCount сколько предметов ИИ добавил к мебели пользователя.
  * @property fromAi false для запасного варианта «по правилам».
  */
 data class AppliedVariant(
@@ -69,7 +70,8 @@ data class AppliedVariant(
     val aiAdjusted: Int,
     val filledByRules: Int,
     val unplaced: List<FurnitureType>,
-    val fromAi: Boolean
+    val fromAi: Boolean,
+    val addedCount: Int = 0
 ) {
     val furnitureCount: Int get() = room.furniture.size
 }
