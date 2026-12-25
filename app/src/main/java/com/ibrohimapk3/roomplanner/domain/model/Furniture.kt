@@ -31,8 +31,17 @@ enum class FurnitureType(
     // Кухня
     KITCHEN_SET("Кухонный гарнитур", FurnitureCategory.KITCHEN),
     REFRIGERATOR("Холодильник", FurnitureCategory.KITCHEN),
+    STOVE("Плита", FurnitureCategory.KITCHEN),
+    OVEN("Духовой шкаф", FurnitureCategory.KITCHEN),
+    SINK("Мойка", FurnitureCategory.KITCHEN),
+    DISHWASHER("Посудомоечная машина", FurnitureCategory.KITCHEN),
+    MICROWAVE("Микроволновка", FurnitureCategory.KITCHEN),
+    RANGE_HOOD("Вытяжка", FurnitureCategory.KITCHEN),
+    KITCHEN_ISLAND("Кухонный остров", FurnitureCategory.KITCHEN),
+    PANTRY("Кладовая колонна", FurnitureCategory.KITCHEN),
     DINING_TABLE("Обеденный стол", FurnitureCategory.KITCHEN),
     CHAIR("Стул", FurnitureCategory.KITCHEN),
+    BAR_STOOL("Барный табурет", FurnitureCategory.KITCHEN),
     BAR_COUNTER("Барная стойка", FurnitureCategory.KITCHEN),
 
     // Другое

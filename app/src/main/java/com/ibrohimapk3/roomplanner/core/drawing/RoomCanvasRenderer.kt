@@ -623,6 +623,26 @@ object RoomCanvasRenderer {
                 )
             }
 
+            FurnitureType.STOVE -> {
+                val radius = minOf(w, d) * 0.12f
+                for (sx in listOf(0.3f, 0.7f)) for (sy in listOf(0.3f, 0.7f)) {
+                    drawCircle(
+                        color = detailColor,
+                        radius = radius,
+                        center = Offset(topLeft.x + w * sx, topLeft.y + d * sy),
+                        style = Stroke(width = 1.5f)
+                    )
+                }
+            }
+
+            FurnitureType.SINK -> drawRoundRect(
+                color = detailColor,
+                topLeft = Offset(topLeft.x + w * 0.2f, topLeft.y + d * 0.2f),
+                size = Size(w * 0.6f, d * 0.6f),
+                cornerRadius = CornerRadius(4f, 4f),
+                style = Stroke(width = 1.5f)
+            )
+
             else -> Unit
         }
     }

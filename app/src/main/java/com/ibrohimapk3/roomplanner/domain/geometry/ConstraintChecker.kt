@@ -87,6 +87,8 @@ object ConstraintChecker {
             for (j in i + 1 until solidFurniture.size) {
                 val a = solidFurniture[i]
                 val b = solidFurniture[j]
+                if (!verticalRangesOverlap(a, b)) continue
+                if (isBuiltIntoKitchenSet(a, b) || isBuiltIntoKitchenSet(b, a)) continue
                 val cornersA = furnitureCorners.getValue(a.id)
                 val cornersB = furnitureCorners.getValue(b.id)
                 if (GeometryMath.polygonsOverlapSAT(cornersA, cornersB)) {
@@ -181,6 +183,28 @@ object ConstraintChecker {
 
         return warnings
     }
+
+    private fun isBuiltIntoKitchenSet(component: Furniture, cabinet: Furniture): Boolean {
+        if (cabinet.type != FurnitureType.KITCHEN_SET || component.type !in BUILT_IN_KITCHEN_TYPES) return false
+        return GeometryMath.obbCorners(
+            component.x, component.y, component.width, component.depth, component.rotation
+        ).all { corner ->
+            GeometryMath.pointInObb(
+                corner, cabinet.x, cabinet.y, cabinet.width, cabinet.depth, cabinet.rotation
+            )
+        }
+    }
+
+    private fun verticalRangesOverlap(first: Furniture, second: Furniture): Boolean =
+        first.elevation < second.elevation + second.itemHeight - GeometryMath.EPSILON &&
+            second.elevation < first.elevation + first.itemHeight - GeometryMath.EPSILON
+
+    private val BUILT_IN_KITCHEN_TYPES = setOf(
+        FurnitureType.STOVE,
+        FurnitureType.OVEN,
+        FurnitureType.SINK,
+        FurnitureType.DISHWASHER
+    )
 
     private fun inwardNormal(rotationDeg: Double, isPolygonCcw: Boolean): Point2D {
         val rad = rotationDeg * PI / 180.0

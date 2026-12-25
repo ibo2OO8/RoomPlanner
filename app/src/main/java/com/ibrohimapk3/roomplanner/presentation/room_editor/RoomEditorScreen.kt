@@ -1,5 +1,6 @@
 package com.ibrohimapk3.roomplanner.presentation.room_editor
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.GridOn
 import androidx.compose.material.icons.outlined.PanTool
 import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Straighten
 import androidx.compose.material.icons.outlined.ViewInAr
@@ -41,6 +43,8 @@ import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material.icons.outlined.ZoomOut
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +58,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +67,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
@@ -72,6 +78,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ibrohimapk3.roomplanner.core.drawing.RoomCanvasRenderer.drawAdaptiveGrid
 import com.ibrohimapk3.roomplanner.core.drawing.RoomCanvasRenderer.drawRoomScene
+import com.ibrohimapk3.roomplanner.core.export.RoomPlanExporter
+import com.ibrohimapk3.roomplanner.core.export.RoomPlanFormat
 import com.ibrohimapk3.roomplanner.core.ui.ArchDivider
 import com.ibrohimapk3.roomplanner.core.ui.ArchPrimaryButton
 import com.ibrohimapk3.roomplanner.core.ui.ArchTokens
@@ -97,6 +105,7 @@ import com.ibrohimapk3.roomplanner.ui.theme.ArchTextPrimary
 import com.ibrohimapk3.roomplanner.ui.theme.ArchTextSecondary
 import com.ibrohimapk3.roomplanner.ui.theme.ArchWarning
 import com.ibrohimapk3.roomplanner.ui.theme.ArchWarningContainer
+import kotlinx.coroutines.launch
 
 @Composable
 fun RoomEditorScreen(
@@ -108,6 +117,9 @@ fun RoomEditorScreen(
     val textMeasurer = rememberTextMeasurer()
     var canvasSize by remember { mutableStateOf(Size.Zero) }
     var show3d by remember { mutableStateOf(false) }
+    var showExportMenu by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -179,6 +191,52 @@ fun RoomEditorScreen(
                     )
                 },
                 actions = {
+                    Box {
+                        IconButton(
+                            onClick = { showExportMenu = true },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                Icons.Outlined.Share,
+                                contentDescription = "Экспорт плана",
+                                tint = ArchTextPrimary,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showExportMenu,
+                            onDismissRequest = { showExportMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("PNG с размерами") },
+                                onClick = {
+                                    showExportMenu = false
+                                    coroutineScope.launch {
+                                        runCatching {
+                                            val file = RoomPlanExporter.export(context, room, RoomPlanFormat.PNG)
+                                            RoomPlanExporter.share(context, file, RoomPlanFormat.PNG)
+                                        }.onFailure {
+                                            Toast.makeText(context, "Не удалось создать PNG", Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("PDF с размерами") },
+                                onClick = {
+                                    showExportMenu = false
+                                    coroutineScope.launch {
+                                        runCatching {
+                                            val file = RoomPlanExporter.export(context, room, RoomPlanFormat.PDF)
+                                            RoomPlanExporter.share(context, file, RoomPlanFormat.PDF)
+                                        }.onFailure {
+                                            Toast.makeText(context, "Не удалось создать PDF", Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                    }
                     IconButton(
                         onClick = { show3d = true },
                         modifier = Modifier.size(36.dp)

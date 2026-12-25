@@ -132,7 +132,8 @@ fun EditorBottomLibraryPanel(
                 EditorBottomTab.FURNITURE -> {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         items(FurnitureCategory.entries) { category ->
                             ArchFilterChip(
@@ -148,7 +149,8 @@ fun EditorBottomLibraryPanel(
                             item(key = "auto_arrange") {
                                 AssistChip(
                                     onClick = { onAutoArrange(selectedCategory) },
-                                    label = { Text("Авторасстановка") },
+                                    modifier = Modifier.height(32.dp),
+                                    label = { Text("Авторасстановка", style = MaterialTheme.typography.labelLarge) },
                                     leadingIcon = {
                                         Icon(
                                             Icons.Outlined.Tune,
@@ -163,7 +165,8 @@ fun EditorBottomLibraryPanel(
                         item(key = "ai_design") {
                             AssistChip(
                                 onClick = onAiDesign,
-                                label = { Text("ИИ-дизайн") },
+                                modifier = Modifier.height(32.dp),
+                                label = { Text("ИИ-дизайн", style = MaterialTheme.typography.labelLarge) },
                                 leadingIcon = {
                                     Icon(
                                         Icons.Outlined.AutoAwesome,
@@ -178,7 +181,8 @@ fun EditorBottomLibraryPanel(
                     val items = FurnitureCatalog.byCategory(selectedCategory)
                     LazyRow(
                         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         items(items, key = { it.type.name }) { item ->
                             val isArmed = (pendingPlacement as? PendingPlacement.FurnitureItem)?.type == item.type
@@ -194,7 +198,8 @@ fun EditorBottomLibraryPanel(
                 EditorBottomTab.ARCHITECTURE -> {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         items(ArchitecturalElementType.entries) { elementType ->
                             val isArmed = (pendingPlacement as? PendingPlacement.ArchitecturalItem)?.type == elementType
@@ -349,8 +354,17 @@ private fun iconForFurniture(type: FurnitureType): ImageVector = when (type) {
     FurnitureType.DESK -> Icons.Outlined.Desk
     FurnitureType.KITCHEN_SET -> Icons.Outlined.Kitchen
     FurnitureType.REFRIGERATOR -> Icons.Outlined.Kitchen
+    FurnitureType.STOVE -> Icons.Outlined.Kitchen
+    FurnitureType.OVEN -> Icons.Outlined.Kitchen
+    FurnitureType.SINK -> Icons.Outlined.Kitchen
+    FurnitureType.DISHWASHER -> Icons.Outlined.Kitchen
+    FurnitureType.MICROWAVE -> Icons.Outlined.Kitchen
+    FurnitureType.RANGE_HOOD -> Icons.Outlined.Kitchen
+    FurnitureType.KITCHEN_ISLAND -> Icons.Outlined.TableRestaurant
+    FurnitureType.PANTRY -> Icons.Outlined.Kitchen
     FurnitureType.DINING_TABLE -> Icons.Outlined.TableRestaurant
     FurnitureType.CHAIR -> Icons.Outlined.Chair
+    FurnitureType.BAR_STOOL -> Icons.Outlined.Chair
     FurnitureType.BAR_COUNTER -> Icons.Outlined.Restaurant
     FurnitureType.RUG -> Icons.Outlined.CropSquare
     FurnitureType.PLANT -> Icons.Outlined.LocalFlorist

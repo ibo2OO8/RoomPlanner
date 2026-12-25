@@ -45,7 +45,7 @@ object FurnitureModels {
                 }
             }
 
-            FurnitureType.CHAIR -> {
+            FurnitureType.CHAIR, FurnitureType.BAR_STOOL -> {
                 val seatZ = h * 0.5
                 val leg = 0.04
                 legs(ctx, w, d, leg, seatZ, dark)
@@ -58,12 +58,39 @@ object FurnitureModels {
                 ctx.box(0.0, 0.0, w, d, h - 0.04, h, base)
             }
 
-            FurnitureType.KITCHEN_SET, FurnitureType.BAR_COUNTER -> {
+            FurnitureType.KITCHEN_SET, FurnitureType.BAR_COUNTER, FurnitureType.KITCHEN_ISLAND -> {
                 ctx.box(0.0, 0.0, w, d, 0.0, h - 0.04, base)
                 ctx.box(0.0, 0.0, w + 0.02, d + 0.02, h - 0.04, h, 0xFFCFD3D6.toInt())
             }
 
-            FurnitureType.WARDROBE, FurnitureType.REFRIGERATOR, FurnitureType.BOOKCASE,
+            FurnitureType.STOVE -> {
+                ctx.box(0.0, 0.0, w, d, 0.0, h * 0.92, base)
+                ctx.box(0.0, 0.0, w + 0.015, d + 0.015, h * 0.92, h, 0xFFECEFF1.toInt())
+                val burner = min(w, d) * 0.22
+                for (sx in listOf(-1.0, 1.0)) for (sy in listOf(-1.0, 1.0)) {
+                    ctx.box(sx * w * 0.24, sy * d * 0.24, burner, burner, h, h + 0.018, 0xFF263238.toInt())
+                }
+                ctx.box(0.0, d * 0.35, w * 0.7, 0.02, h * 0.25, h * 0.7, dark)
+            }
+
+            FurnitureType.SINK -> {
+                ctx.box(0.0, 0.0, w, d, 0.0, h * 0.9, base)
+                ctx.box(0.0, 0.0, w + 0.015, d + 0.015, h * 0.9, h, 0xFFCFD8DC.toInt())
+                ctx.box(0.0, 0.0, w * 0.58, d * 0.54, h + 0.008, h + 0.02, 0xFF607D8B.toInt())
+            }
+
+            FurnitureType.OVEN, FurnitureType.DISHWASHER -> {
+                ctx.box(0.0, 0.0, w, d, 0.0, h, base)
+                ctx.box(0.0, d / 2 + 0.008, w * 0.78, 0.016, h * 0.2, h * 0.75, 0xFF263238.toInt())
+                ctx.box(0.0, d / 2 + 0.02, w * 0.34, 0.018, h * 0.82, h * 0.87, 0xFFECEFF1.toInt())
+            }
+
+            FurnitureType.MICROWAVE, FurnitureType.RANGE_HOOD -> {
+                ctx.box(0.0, 0.0, w, d, 0.0, h, base)
+                ctx.box(0.0, d / 2 + 0.008, w * 0.68, 0.016, h * 0.18, h * 0.78, 0xFF455A64.toInt())
+            }
+
+            FurnitureType.WARDROBE, FurnitureType.REFRIGERATOR, FurnitureType.PANTRY, FurnitureType.BOOKCASE,
             FurnitureType.DRESSER, FurnitureType.NIGHTSTAND, FurnitureType.TV_STAND,
             FurnitureType.SHELVES -> {
                 ctx.box(0.0, 0.0, w, d, 0.0, h, base)

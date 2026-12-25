@@ -86,8 +86,17 @@ object AutoPlacer {
         FurnitureType.DESK to Profile(wall = true, nearWindow = true),
         FurnitureType.KITCHEN_SET to Profile(wall = true, corner = true, longWall = true),
         FurnitureType.REFRIGERATOR to Profile(wall = true, corner = true, near = FurnitureType.KITCHEN_SET),
+        FurnitureType.STOVE to Profile(wall = true, near = FurnitureType.KITCHEN_SET),
+        FurnitureType.OVEN to Profile(wall = true, near = FurnitureType.KITCHEN_SET),
+        FurnitureType.SINK to Profile(wall = true, near = FurnitureType.KITCHEN_SET),
+        FurnitureType.DISHWASHER to Profile(wall = true, near = FurnitureType.KITCHEN_SET),
+        FurnitureType.MICROWAVE to Profile(wall = true, near = FurnitureType.KITCHEN_SET),
+        FurnitureType.RANGE_HOOD to Profile(wall = true, near = FurnitureType.KITCHEN_SET),
+        FurnitureType.KITCHEN_ISLAND to Profile(center = true),
+        FurnitureType.PANTRY to Profile(wall = true, corner = true),
         FurnitureType.DINING_TABLE to Profile(center = true),
         FurnitureType.CHAIR to Profile(wall = true),
+        FurnitureType.BAR_STOOL to Profile(wall = true),
         FurnitureType.BAR_COUNTER to Profile(wall = true),
         FurnitureType.RUG to Profile(center = true),
         FurnitureType.PLANT to Profile(wall = true, corner = true),
@@ -98,11 +107,14 @@ object AutoPlacer {
     /** Порядок расстановки: сначала крупное и «главное», затем то, что привязано к нему. */
     private val placementOrder: List<FurnitureType> = listOf(
         FurnitureType.DOUBLE_BED, FurnitureType.SINGLE_BED, FurnitureType.SOFA,
-        FurnitureType.KITCHEN_SET, FurnitureType.WARDROBE, FurnitureType.REFRIGERATOR,
+        FurnitureType.KITCHEN_SET, FurnitureType.STOVE, FurnitureType.SINK,
+        FurnitureType.OVEN, FurnitureType.DISHWASHER, FurnitureType.REFRIGERATOR,
+        FurnitureType.PANTRY, FurnitureType.KITCHEN_ISLAND,
         FurnitureType.BOOKCASE, FurnitureType.TV_STAND, FurnitureType.DESK,
         FurnitureType.DINING_TABLE, FurnitureType.DRESSER, FurnitureType.BAR_COUNTER,
-        FurnitureType.SHELVES, FurnitureType.TV, FurnitureType.COFFEE_TABLE,
+        FurnitureType.SHELVES, FurnitureType.TV, FurnitureType.COFFEE_TABLE, FurnitureType.MICROWAVE,
         FurnitureType.ARMCHAIR, FurnitureType.NIGHTSTAND, FurnitureType.CHAIR,
+        FurnitureType.BAR_STOOL, FurnitureType.RANGE_HOOD,
         FurnitureType.PLANT, FurnitureType.DECOR, FurnitureType.RUG, FurnitureType.CUSTOM_ITEM
     )
 
@@ -197,12 +209,20 @@ object AutoPlacer {
                 FurnitureCategory.KITCHEN -> {
                     add(FurnitureType.KITCHEN_SET)
                     add(FurnitureType.REFRIGERATOR)
+                    add(FurnitureType.STOVE)
+                    add(FurnitureType.SINK)
+                    if (areaSqMeters >= 18.0) add(FurnitureType.DISHWASHER)
                     if (areaSqMeters >= 12.0) {
                         add(FurnitureType.DINING_TABLE)
                         repeat(4) { add(FurnitureType.CHAIR) }
                     } else if (areaSqMeters >= 7.0) {
                         add(FurnitureType.DINING_TABLE)
                         repeat(2) { add(FurnitureType.CHAIR) }
+                    }
+                    if (areaSqMeters >= 22.0) {
+                        add(FurnitureType.KITCHEN_ISLAND)
+                        add(FurnitureType.BAR_COUNTER)
+                        repeat(2) { add(FurnitureType.BAR_STOOL) }
                     }
                 }
 
@@ -471,6 +491,39 @@ object AutoPlacer {
                         set.y + r.y * sign * dx + f.y * dy,
                         set.rotation,
                         ANCHOR_BONUS - 2.0
+                    )
+                }
+            }
+
+            FurnitureType.STOVE, FurnitureType.OVEN, FurnitureType.SINK, FurnitureType.DISHWASHER ->
+                room.furniture.filter { it.type == FurnitureType.KITCHEN_SET }.flatMap { set ->
+                    val r = right(set.rotation)
+                    val f = forward(set.rotation)
+                    val sideOffset = set.width * 0.28
+                    val offsets = when (item.type) {
+                        FurnitureType.STOVE, FurnitureType.OVEN -> listOf(sideOffset)
+                        FurnitureType.SINK -> listOf(-sideOffset)
+                        else -> listOf(-sideOffset, sideOffset)
+                    }
+                    offsets.map { offset ->
+                        Candidate(
+                            set.x + r.x * offset + f.x * (-set.depth / 2.0 + d / 2.0),
+                            set.y + r.y * offset + f.y * (-set.depth / 2.0 + d / 2.0),
+                            set.rotation,
+                            ANCHOR_BONUS
+                        )
+                    }
+                }
+
+            FurnitureType.BAR_STOOL -> room.furniture.filter { it.type == FurnitureType.BAR_COUNTER }.flatMap { counter ->
+                val f = forward(counter.rotation)
+                val r = right(counter.rotation)
+                listOf(-1.0, 1.0).map { sign ->
+                    Candidate(
+                        counter.x + r.x * sign * counter.width * 0.28 + f.x * (counter.depth / 2.0 + d / 2.0),
+                        counter.y + r.y * sign * counter.width * 0.28 + f.y * (counter.depth / 2.0 + d / 2.0),
+                        GeometryMath.normalizeAngleDegrees(counter.rotation + 180.0),
+                        ANCHOR_BONUS
                     )
                 }
             }

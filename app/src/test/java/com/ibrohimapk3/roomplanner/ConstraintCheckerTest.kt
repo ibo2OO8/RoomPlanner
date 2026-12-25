@@ -129,4 +129,35 @@ class ConstraintCheckerTest {
         val warnings = ConstraintChecker.validateRoom(room)
         assertTrue(warnings.any { it.type == ConstraintType.WINDOW_BLOCKED })
     }
+
+    @Test
+    fun `built in stove and sink may overlap the kitchen set footprint`() {
+        val room = PolygonBuilder.createRectangle("Кухня", 4.0, 3.5, 2.7).copy(
+            furniture = listOf(
+                Furniture("set", FurnitureType.KITCHEN_SET, "Гарнитур", 2.0, 0.4, 2.4, 0.6, itemHeight = 0.85),
+                Furniture("stove", FurnitureType.STOVE, "Плита", 2.65, 0.4, 0.6, 0.6, itemHeight = 0.9),
+                Furniture("sink", FurnitureType.SINK, "Мойка", 1.35, 0.4, 0.6, 0.6, itemHeight = 0.9)
+            )
+        )
+
+        val warnings = ConstraintChecker.validateRoom(room)
+
+        assertTrue(warnings.none { it.type == ConstraintType.FURNITURE_OVERLAP })
+    }
+
+    @Test
+    fun `objects stacked at separate heights do not collide`() {
+        val room = PolygonBuilder.createRectangle("Кухня", 4.0, 4.0, 2.7).copy(
+            furniture = listOf(
+                Furniture("counter", FurnitureType.KITCHEN_SET, "Гарнитур", 2.0, 2.0, 1.2, 0.6,
+                    itemHeight = 0.85),
+                Furniture("hood", FurnitureType.RANGE_HOOD, "Вытяжка", 2.0, 2.0, 0.6, 0.35,
+                    elevation = 1.65, itemHeight = 0.45)
+            )
+        )
+
+        val warnings = ConstraintChecker.validateRoom(room)
+
+        assertTrue(warnings.none { it.type == ConstraintType.FURNITURE_OVERLAP })
+    }
 }

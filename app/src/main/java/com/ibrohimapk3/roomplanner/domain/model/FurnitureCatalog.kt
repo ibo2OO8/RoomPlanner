@@ -32,8 +32,17 @@ object FurnitureCatalog {
         // Кухня
         FurnitureCatalogItem(FurnitureType.KITCHEN_SET, "Кухонный гарнитур", 2.4, 0.6, 0.85, 0.0, 0xFF78909C),
         FurnitureCatalogItem(FurnitureType.REFRIGERATOR, "Холодильник", 0.65, 0.65, 1.9, 0.0, 0xFFB0BEC5),
+        FurnitureCatalogItem(FurnitureType.STOVE, "Плита", 0.6, 0.6, 0.9, 0.0, 0xFF455A64),
+        FurnitureCatalogItem(FurnitureType.OVEN, "Духовой шкаф", 0.6, 0.6, 0.85, 0.0, 0xFF546E7A),
+        FurnitureCatalogItem(FurnitureType.SINK, "Мойка", 0.6, 0.6, 0.9, 0.0, 0xFF90A4AE),
+        FurnitureCatalogItem(FurnitureType.DISHWASHER, "Посудомоечная машина", 0.6, 0.6, 0.85, 0.0, 0xFF78909C),
+        FurnitureCatalogItem(FurnitureType.MICROWAVE, "Микроволновка", 0.5, 0.4, 0.3, 1.0, 0xFF607D8B),
+        FurnitureCatalogItem(FurnitureType.RANGE_HOOD, "Вытяжка", 0.6, 0.35, 0.45, 1.65, 0xFF90A4AE),
+        FurnitureCatalogItem(FurnitureType.KITCHEN_ISLAND, "Кухонный остров", 1.5, 0.8, 0.9, 0.0, 0xFF8D6E63),
+        FurnitureCatalogItem(FurnitureType.PANTRY, "Кладовая колонна", 0.7, 0.6, 2.1, 0.0, 0xFF795548),
         FurnitureCatalogItem(FurnitureType.DINING_TABLE, "Обеденный стол", 1.4, 0.85, 0.75, 0.0, 0xFFA1887F),
         FurnitureCatalogItem(FurnitureType.CHAIR, "Стул", 0.45, 0.45, 0.85, 0.0, 0xFFBCAAA4),
+        FurnitureCatalogItem(FurnitureType.BAR_STOOL, "Барный табурет", 0.42, 0.42, 0.75, 0.0, 0xFFBCAAA4),
         FurnitureCatalogItem(FurnitureType.BAR_COUNTER, "Барная стойка", 1.6, 0.5, 1.05, 0.0, 0xFF6D4C41),
 
         // Другое

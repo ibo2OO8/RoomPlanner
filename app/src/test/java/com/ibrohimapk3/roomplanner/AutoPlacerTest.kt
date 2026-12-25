@@ -104,6 +104,8 @@ class AutoPlacerTest {
         assertTrue("не поместилось: ${result.unplaced}", result.unplaced.isEmpty())
         assertEquals(1, result.room.byType(FurnitureType.KITCHEN_SET).size)
         assertEquals(1, result.room.byType(FurnitureType.REFRIGERATOR).size)
+        assertEquals(1, result.room.byType(FurnitureType.STOVE).size)
+        assertEquals(1, result.room.byType(FurnitureType.SINK).size)
         val table = result.room.byType(FurnitureType.DINING_TABLE).single()
         val chairs = result.room.byType(FurnitureType.CHAIR)
         assertEquals(4, chairs.size)
