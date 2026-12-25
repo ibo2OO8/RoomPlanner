@@ -74,7 +74,8 @@ class GeminiLayoutService(
         try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 15_000
-            connection.readTimeout = 45_000
+            // Ноль отключает таймаут ожидания ответа модели. Таймаут соединения остаётся ограниченным.
+            connection.readTimeout = 0
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             if (apiKey.isNotBlank()) connection.setRequestProperty("x-goog-api-key", apiKey)
