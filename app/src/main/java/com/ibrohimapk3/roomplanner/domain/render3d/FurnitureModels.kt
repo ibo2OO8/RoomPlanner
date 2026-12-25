@@ -53,25 +53,147 @@ object FurnitureModels {
                 ctx.box(0.0, -d / 2 + 0.02, w, 0.04, seatZ + 0.04, h, base)
             }
 
-            FurnitureType.DINING_TABLE, FurnitureType.DESK, FurnitureType.COFFEE_TABLE -> {
+            FurnitureType.DINING_TABLE, FurnitureType.DESK, FurnitureType.COFFEE_TABLE, FurnitureType.DINING_TABLE_LARGE,
+            FurnitureType.SIDE_TABLE, FurnitureType.BENCH, FurnitureType.CONSOLE -> {
                 legs(ctx, w, d, 0.05, h - 0.04, dark)
                 ctx.box(0.0, 0.0, w, d, h - 0.04, h, base)
             }
 
-            FurnitureType.KITCHEN_SET, FurnitureType.BAR_COUNTER -> {
+            FurnitureType.KITCHEN_SET, FurnitureType.BAR_COUNTER, FurnitureType.BASE_CABINET, FurnitureType.CORNER_CABINET,
+            FurnitureType.KITCHEN_ISLAND -> {
                 ctx.box(0.0, 0.0, w, d, 0.0, h - 0.04, base)
                 ctx.box(0.0, 0.0, w + 0.02, d + 0.02, h - 0.04, h, 0xFFCFD3D6.toInt())
             }
 
             FurnitureType.WARDROBE, FurnitureType.REFRIGERATOR, FurnitureType.BOOKCASE,
             FurnitureType.DRESSER, FurnitureType.NIGHTSTAND, FurnitureType.TV_STAND,
-            FurnitureType.SHELVES -> {
+            FurnitureType.SHELVES, FurnitureType.SLIDING_WARDROBE, FurnitureType.HALL_WARDROBE,
+            FurnitureType.DISPLAY_CABINET, FurnitureType.PANTRY, FurnitureType.BATH_CABINET,
+            FurnitureType.SHOE_RACK, FurnitureType.WALL_CABINET, FurnitureType.DISHWASHER,
+            FurnitureType.WASHING_MACHINE -> {
                 ctx.box(0.0, 0.0, w, d, 0.0, h, base)
                 // тонкая «дверца» на лицевой стороне, чтобы было видно, где перед
                 ctx.box(0.0, d / 2 + 0.005, w * 0.94, 0.01, h * 0.06, h * 0.94, dark)
             }
 
             FurnitureType.TV -> ctx.box(0.0, 0.0, w, d, 0.0, h, 0xFF263238.toInt())
+
+            FurnitureType.CORNER_SOFA -> {
+                val seat = h * 0.5
+                // длинная часть вдоль спинки и «лежанка» с левого края
+                ctx.box(0.0, -d / 2 + d * 0.275, w, d * 0.55, 0.05, seat, base)
+                ctx.box(-w / 2 + w * 0.19, d / 2 - d * 0.225, w * 0.38, d * 0.45, 0.05, seat, base)
+                ctx.box(0.0, -d / 2 + d * 0.07, w, d * 0.14, seat, h, dark)
+                ctx.box(-w / 2 + 0.07, d * 0.05, 0.14, d * 0.9, seat, seat + h * 0.22, dark)
+                ctx.box(w / 2 - 0.07, -d / 2 + d * 0.3, 0.14, d * 0.55, seat, seat + h * 0.22, dark)
+                ctx.box(w * 0.1, -d / 2 + d * 0.32, w * 0.7, d * 0.3, seat, seat + 0.1, light)
+            }
+
+            FurnitureType.FIREPLACE -> {
+                ctx.box(0.0, 0.0, w, d, 0.0, h * 0.92, base)
+                ctx.box(0.0, 0.0, w + 0.1, d + 0.06, h * 0.92, h, light)
+                ctx.box(0.0, d / 2 + 0.005, w * 0.5, 0.01, 0.12, h * 0.55, 0xFF263238.toInt())
+            }
+
+            FurnitureType.DRESSING_TABLE -> {
+                legs(ctx, w, d, 0.04, h - 0.04, dark)
+                ctx.box(0.0, 0.0, w, d, h - 0.04, h, base)
+                ctx.box(0.0, -d / 2 + 0.015, w * 0.6, 0.03, h, h + 0.65, 0xFF90CAF9.toInt())
+            }
+
+            FurnitureType.CRIB -> {
+                ctx.box(0.0, 0.0, w, d, 0.2, 0.3, base)
+                ctx.box(-w / 2 + 0.02, 0.0, 0.04, d, 0.0, h, dark)
+                ctx.box(w / 2 - 0.02, 0.0, 0.04, d, 0.0, h, dark)
+                ctx.box(0.0, -d / 2 + 0.02, w, 0.04, 0.0, h, dark)
+                ctx.box(0.0, d / 2 - 0.02, w, 0.04, 0.0, h * 0.8, dark)
+                ctx.box(0.0, 0.0, w - 0.08, d - 0.08, 0.3, 0.38, light)
+            }
+
+            FurnitureType.OFFICE_CHAIR -> {
+                ctx.box(0.0, 0.0, 0.08, 0.08, 0.0, h * 0.45, dark)
+                roundBox(ctx, w * 0.9, d * 0.9, 0.0, 0.05, dark)
+                ctx.box(0.0, 0.0, w * 0.85, d * 0.85, h * 0.45, h * 0.5, base)
+                ctx.box(0.0, -d / 2 + 0.05, w * 0.8, 0.08, h * 0.5, h, base)
+            }
+
+            FurnitureType.BAR_STOOL -> {
+                val leg = 0.03
+                legs(ctx, w * 0.8, d * 0.8, leg, h - 0.06, dark)
+                roundBox(ctx, w, d, h - 0.06, h, base)
+            }
+
+            FurnitureType.ROUND_TABLE -> {
+                ctx.box(0.0, 0.0, 0.1, 0.1, 0.0, h - 0.04, dark)
+                roundBox(ctx, w * 0.5, d * 0.5, 0.0, 0.03, dark)
+                roundBox(ctx, w, d, h - 0.04, h, base)
+            }
+
+            FurnitureType.POUF -> roundBox(ctx, w, d, 0.0, h, base)
+
+            FurnitureType.FLOOR_LAMP -> {
+                roundBox(ctx, w, d, 0.0, 0.03, dark)
+                ctx.box(0.0, 0.0, 0.03, 0.03, 0.03, h * 0.82, dark)
+                ctx.box(0.0, 0.0, w, d, h * 0.78, h, base)
+            }
+
+            FurnitureType.STOVE -> {
+                ctx.box(0.0, 0.0, w, d, 0.0, h - 0.04, base)
+                ctx.box(0.0, 0.0, w, d, h - 0.04, h, 0xFF263238.toInt())
+                ctx.box(0.0, d / 2 + 0.005, w * 0.8, 0.01, 0.12, h * 0.6, dark)
+                val bx = w * 0.22
+                val by = d * 0.22
+                for (sx in intArrayOf(-1, 1)) for (sy in intArrayOf(-1, 1)) {
+                    ctx.box(sx * bx, sy * by, w * 0.28, d * 0.28, h, h + 0.01, 0xFF616161.toInt())
+                }
+            }
+
+            FurnitureType.SINK -> {
+                ctx.box(0.0, 0.0, w, d, 0.0, h - 0.04, base)
+                ctx.box(0.0, 0.0, w + 0.02, d + 0.02, h - 0.04, h, 0xFFCFD3D6.toInt())
+                ctx.box(-w * 0.12, 0.0, w * 0.55, d * 0.7, h, h + 0.01, 0xFF90A4AE.toInt())
+                ctx.box(-w * 0.12, -d / 2 + 0.08, 0.03, 0.03, h, h + 0.22, 0xFFB0BEC5.toInt())
+            }
+
+            FurnitureType.HOOD -> {
+                ctx.box(0.0, 0.0, w, d, 0.0, h * 0.45, base)
+                ctx.box(0.0, -d / 2 + 0.12, w * 0.4, 0.2, h * 0.45, h + 0.6, dark)
+            }
+
+            FurnitureType.BATHTUB -> {
+                ctx.box(0.0, 0.0, w, d, 0.0, h, base)
+                ctx.box(0.0, 0.0, w - 0.14, d - 0.14, h, h + 0.005, 0xFFB3E5FC.toInt())
+                ctx.box(-w / 2 + 0.1, 0.0, 0.05, 0.05, h, h + 0.15, 0xFFB0BEC5.toInt())
+            }
+
+            FurnitureType.SHOWER -> {
+                ctx.box(0.0, 0.0, w, d, 0.0, 0.08, base)
+                legs(ctx, w, d, 0.04, h, 0xFFB0BEC5.toInt())
+                ctx.box(0.0, 0.0, w, d, h - 0.03, h, 0xFFB0BEC5.toInt())
+                ctx.box(0.0, d / 2 - 0.01, w, 0.02, 0.08, h - 0.03, 0xFFB3E5FC.toInt())
+            }
+
+            FurnitureType.TOILET -> {
+                ctx.box(0.0, -d / 2 + 0.1, w * 0.9, 0.2, 0.0, 0.8, base)
+                ctx.box(0.0, d * 0.12, w * 0.85, d * 0.6, 0.0, 0.4, base)
+                ctx.box(0.0, d * 0.12, w * 0.8, d * 0.55, 0.4, 0.42, 0xFFE0E0E0.toInt())
+            }
+
+            FurnitureType.WASHBASIN -> {
+                ctx.box(0.0, 0.0, w, d, 0.0, h - 0.07, 0xFFA1887F.toInt())
+                ctx.box(0.0, 0.0, w, d, h - 0.07, h, base)
+                ctx.box(0.0, -d / 2 + 0.06, 0.03, 0.03, h, h + 0.2, 0xFFB0BEC5.toInt())
+            }
+
+            FurnitureType.COAT_RACK -> {
+                ctx.box(0.0, -d / 2 + 0.01, w, 0.02, h - 0.35, h, base)
+                for (i in -1..1) ctx.box(i * w * 0.3, -d / 2 + 0.1, 0.03, 0.16, h - 0.2, h - 0.17, dark)
+            }
+
+            FurnitureType.MIRROR -> {
+                ctx.box(0.0, 0.0, w, d, 0.0, h, dark)
+                ctx.box(0.0, d / 2 + 0.004, w - 0.1, 0.01, 0.06, h - 0.06, base)
+            }
 
             FurnitureType.RUG -> ctx.box(0.0, 0.0, w, d, 0.0, 0.02, base, layer = 1)
 
@@ -83,6 +205,13 @@ object FurnitureModels {
 
             FurnitureType.DECOR, FurnitureType.CUSTOM_ITEM -> ctx.box(0.0, 0.0, w, d, 0.0, h, base)
         }
+    }
+
+    /** «Круглая» поверхность из трёх прямоугольников: контур получается восьмиугольным. */
+    private fun roundBox(ctx: Ctx, w: Double, d: Double, z0: Double, z1: Double, color: Int) {
+        ctx.box(0.0, 0.0, w, d * 0.62, z0, z1, color)
+        ctx.box(0.0, 0.0, w * 0.62, d, z0, z1, color)
+        ctx.box(0.0, 0.0, w * 0.88, d * 0.88, z0, z1, color)
     }
 
     private fun legs(ctx: Ctx, w: Double, d: Double, leg: Double, topZ: Double, color: Int) {

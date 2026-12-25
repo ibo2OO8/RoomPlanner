@@ -28,22 +28,30 @@ object AiSetCompleter {
         var budget = AiAdditionPolicy.maxAdditions(area, seats) - variant.addedCount
         if (budget <= 0) return variant
 
-        val allowed = AiLayoutPrompt.catalogFor(roomType).map { it.type }.toSet()
+        val allowed = AiLayoutPrompt.catalogFor(roomType, AiAdditionPolicy.hasModularKitchen(userFurniture)).map { it.type }.toSet()
         val wanted = AutoPlacer.suggestedSet(roomType, area).groupingBy { it }.eachCount().toMutableMap()
         if (seats != null && FurnitureType.CHAIR in allowed) {
             wanted[FurnitureType.CHAIR] = max(wanted[FurnitureType.CHAIR] ?: 0, AiAdditionPolicy.chairsFor(seats))
             if (FurnitureType.DINING_TABLE in allowed) wanted.putIfAbsent(FurnitureType.DINING_TABLE, 1)
+            // За стол на 6 и больше человек нужен большой стол
+            if (seats >= 6 && FurnitureType.DINING_TABLE_LARGE in allowed && wanted.remove(FurnitureType.DINING_TABLE) != null) {
+                wanted[FurnitureType.DINING_TABLE_LARGE] = 1
+            }
         }
 
-        val have = room.furniture.groupingBy { it.type }.eachCount()
+        // «Есть» считаем по группе: уже стоящий круглый стол закрывает потребность в обеденном
+        fun haveOf(type: FurnitureType) = room.furniture.count { it.type in AiAdditionPolicy.familyOf(type) }
+        fun userHaveOf(type: FurnitureType) = userFurniture.count { it.type in AiAdditionPolicy.familyOf(type) }
         val toAdd = mutableListOf<FurnitureType>()
         // Сначала главное: стол, потом стулья и остальное
-        val order = wanted.keys.sortedBy { if (it == FurnitureType.DINING_TABLE) 0 else 1 }
+        val order = wanted.keys.sortedBy {
+            if (it == FurnitureType.DINING_TABLE || it == FurnitureType.DINING_TABLE_LARGE) 0 else 1
+        }
         for (type in order) {
             if (type !in allowed) continue
-            val alreadyAdded = max(0, (have[type] ?: 0) - userFurniture.count { it.type == type })
+            val alreadyAdded = max(0, haveOf(type) - userHaveOf(type))
             val canAdd = AiAdditionPolicy.remainingFor(type, userFurniture, seats) - alreadyAdded
-            val missing = (wanted.getValue(type) - (have[type] ?: 0))
+            val missing = (wanted.getValue(type) - haveOf(type))
             val take = min(min(missing, canAdd), budget)
             repeat(take.coerceAtLeast(0)) { toAdd += type }
             budget -= take.coerceAtLeast(0)

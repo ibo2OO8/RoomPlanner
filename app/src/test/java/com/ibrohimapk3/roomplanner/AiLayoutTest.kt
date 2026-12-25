@@ -317,7 +317,7 @@ class AiLayoutTest {
 
         val done = AiSetCompleter.complete(applied, start.furniture, FurnitureCategory.KITCHEN, 6)
 
-        assertEquals(1, done.room.furniture.count { it.type == FurnitureType.DINING_TABLE })
+        assertEquals(1, done.room.furniture.count { it.type == FurnitureType.DINING_TABLE_LARGE })
         assertEquals(6, AiSetCompleter.seatsIn(done))
         assertEquals(done.room.furniture.size - start.furniture.size, done.addedCount)
         assertEquals(1, done.room.furniture.count { it.type == FurnitureType.KITCHEN_SET })

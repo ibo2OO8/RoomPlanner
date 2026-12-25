@@ -36,6 +36,22 @@ import androidx.compose.material.icons.outlined.MeetingRoom
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Sensors
 import androidx.compose.material.icons.outlined.SingleBed
+import androidx.compose.material.icons.outlined.Air
+import androidx.compose.material.icons.outlined.Bathtub
+import androidx.compose.material.icons.outlined.ChildFriendly
+import androidx.compose.material.icons.outlined.Circle
+import androidx.compose.material.icons.outlined.CleaningServices
+import androidx.compose.material.icons.outlined.Countertops
+import androidx.compose.material.icons.outlined.Fireplace
+import androidx.compose.material.icons.outlined.Flip
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.LocalLaundryService
+import androidx.compose.material.icons.outlined.OutdoorGrill
+import androidx.compose.material.icons.outlined.Shower
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.Wc
 import androidx.compose.material.icons.outlined.TableBar
 import androidx.compose.material.icons.outlined.TableRestaurant
 import androidx.compose.material.icons.outlined.Tv
@@ -356,6 +372,40 @@ private fun iconForFurniture(type: FurnitureType): ImageVector = when (type) {
     FurnitureType.PLANT -> Icons.Outlined.LocalFlorist
     FurnitureType.DECOR -> Icons.Outlined.Deck
     FurnitureType.CUSTOM_ITEM -> Icons.Outlined.CropSquare
+    FurnitureType.CORNER_SOFA -> Icons.Outlined.Weekend
+    FurnitureType.FIREPLACE -> Icons.Outlined.Fireplace
+    FurnitureType.SIDE_TABLE -> Icons.Outlined.TableBar
+    FurnitureType.DISPLAY_CABINET -> Icons.Outlined.Inventory2
+    FurnitureType.SLIDING_WARDROBE -> Icons.Outlined.Checkroom
+    FurnitureType.DRESSING_TABLE -> Icons.Outlined.Flip
+    FurnitureType.CRIB -> Icons.Outlined.ChildFriendly
+    FurnitureType.OFFICE_CHAIR -> Icons.Outlined.Chair
+    FurnitureType.DINING_TABLE_LARGE -> Icons.Outlined.TableRestaurant
+    FurnitureType.ROUND_TABLE -> Icons.Outlined.TableRestaurant
+    FurnitureType.BAR_STOOL -> Icons.Outlined.Chair
+    FurnitureType.STOVE -> Icons.Outlined.OutdoorGrill
+    FurnitureType.SINK -> Icons.Outlined.WaterDrop
+    FurnitureType.DISHWASHER -> Icons.Outlined.CleaningServices
+    FurnitureType.HOOD -> Icons.Outlined.Air
+    FurnitureType.BASE_CABINET -> Icons.Outlined.Countertops
+    FurnitureType.CORNER_CABINET -> Icons.Outlined.Countertops
+    FurnitureType.WALL_CABINET -> Icons.Outlined.Storage
+    FurnitureType.PANTRY -> Icons.Outlined.Inventory2
+    FurnitureType.KITCHEN_ISLAND -> Icons.Outlined.Countertops
+    FurnitureType.BATHTUB -> Icons.Outlined.Bathtub
+    FurnitureType.SHOWER -> Icons.Outlined.Shower
+    FurnitureType.TOILET -> Icons.Outlined.Wc
+    FurnitureType.WASHBASIN -> Icons.Outlined.WaterDrop
+    FurnitureType.WASHING_MACHINE -> Icons.Outlined.LocalLaundryService
+    FurnitureType.BATH_CABINET -> Icons.Outlined.Storage
+    FurnitureType.SHOE_RACK -> Icons.Outlined.Inventory2
+    FurnitureType.COAT_RACK -> Icons.Outlined.Checkroom
+    FurnitureType.BENCH -> Icons.Outlined.Chair
+    FurnitureType.MIRROR -> Icons.Outlined.Flip
+    FurnitureType.CONSOLE -> Icons.Outlined.TableBar
+    FurnitureType.HALL_WARDROBE -> Icons.Outlined.Checkroom
+    FurnitureType.POUF -> Icons.Outlined.Circle
+    FurnitureType.FLOOR_LAMP -> Icons.Outlined.Lightbulb
 }
 
 private fun iconForArchitectural(type: ArchitecturalElementType): ImageVector = when (type) {

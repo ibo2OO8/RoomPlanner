@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -46,7 +47,9 @@ import kotlin.math.min
 private val selectableRoomTypes = listOf(
     FurnitureCategory.LIVING_ROOM to "Гостиная",
     FurnitureCategory.BEDROOM to "Спальня",
-    FurnitureCategory.KITCHEN to "Кухня"
+    FurnitureCategory.KITCHEN to "Кухня",
+    FurnitureCategory.BATHROOM to "Ванная",
+    FurnitureCategory.HALLWAY to "Прихожая"
 )
 
 @Composable
@@ -103,7 +106,10 @@ fun AiDesignDialog(
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     selectableRoomTypes.forEach { (category, label) ->
                         FilterChip(
                             selected = state.roomType == category,

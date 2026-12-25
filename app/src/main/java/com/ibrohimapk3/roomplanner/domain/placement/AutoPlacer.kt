@@ -92,7 +92,47 @@ object AutoPlacer {
         FurnitureType.RUG to Profile(center = true),
         FurnitureType.PLANT to Profile(wall = true, corner = true),
         FurnitureType.DECOR to Profile(wall = true, corner = true),
-        FurnitureType.CUSTOM_ITEM to Profile(wall = true)
+        FurnitureType.CUSTOM_ITEM to Profile(wall = true),
+        // Гостиная
+        FurnitureType.CORNER_SOFA to Profile(wall = true, corner = true, longWall = true, facing = FurnitureType.TV_STAND),
+        FurnitureType.FIREPLACE to Profile(wall = true, centeredOnWall = true),
+        FurnitureType.SIDE_TABLE to Profile(wall = true, near = FurnitureType.SOFA),
+        FurnitureType.DISPLAY_CABINET to Profile(wall = true, corner = true),
+        // Спальня
+        FurnitureType.SLIDING_WARDROBE to Profile(wall = true, corner = true, longWall = true),
+        FurnitureType.DRESSING_TABLE to Profile(wall = true, nearWindow = true),
+        FurnitureType.CRIB to Profile(wall = true, corner = true),
+        FurnitureType.OFFICE_CHAIR to Profile(center = true, near = FurnitureType.DESK),
+        // Кухня
+        FurnitureType.DINING_TABLE_LARGE to Profile(center = true),
+        FurnitureType.ROUND_TABLE to Profile(center = true),
+        FurnitureType.BAR_STOOL to Profile(wall = true, near = FurnitureType.BAR_COUNTER),
+        FurnitureType.STOVE to Profile(wall = true, near = FurnitureType.SINK),
+        FurnitureType.SINK to Profile(wall = true, corner = true),
+        FurnitureType.DISHWASHER to Profile(wall = true, near = FurnitureType.SINK),
+        FurnitureType.HOOD to Profile(wall = true, near = FurnitureType.STOVE),
+        FurnitureType.BASE_CABINET to Profile(wall = true, corner = true),
+        FurnitureType.CORNER_CABINET to Profile(wall = true, corner = true),
+        FurnitureType.WALL_CABINET to Profile(wall = true, corner = true),
+        FurnitureType.PANTRY to Profile(wall = true, corner = true),
+        FurnitureType.KITCHEN_ISLAND to Profile(center = true),
+        // Ванная
+        FurnitureType.BATHTUB to Profile(wall = true, corner = true, longWall = true),
+        FurnitureType.SHOWER to Profile(wall = true, corner = true),
+        FurnitureType.TOILET to Profile(wall = true, corner = true),
+        FurnitureType.WASHBASIN to Profile(wall = true, centeredOnWall = true),
+        FurnitureType.WASHING_MACHINE to Profile(wall = true, corner = true),
+        FurnitureType.BATH_CABINET to Profile(wall = true, corner = true),
+        // Прихожая
+        FurnitureType.SHOE_RACK to Profile(wall = true, corner = true),
+        FurnitureType.COAT_RACK to Profile(wall = true, corner = true),
+        FurnitureType.BENCH to Profile(wall = true),
+        FurnitureType.MIRROR to Profile(wall = true, centeredOnWall = true),
+        FurnitureType.CONSOLE to Profile(wall = true, centeredOnWall = true),
+        FurnitureType.HALL_WARDROBE to Profile(wall = true, corner = true, longWall = true),
+        // Другое
+        FurnitureType.POUF to Profile(center = true, near = FurnitureType.SOFA),
+        FurnitureType.FLOOR_LAMP to Profile(wall = true, corner = true)
     )
 
     /** Порядок расстановки: сначала крупное и «главное», затем то, что привязано к нему. */
@@ -104,7 +144,21 @@ object AutoPlacer {
         FurnitureType.SHELVES, FurnitureType.TV, FurnitureType.COFFEE_TABLE,
         FurnitureType.ARMCHAIR, FurnitureType.NIGHTSTAND, FurnitureType.CHAIR,
         FurnitureType.PLANT, FurnitureType.DECOR, FurnitureType.RUG, FurnitureType.CUSTOM_ITEM
-    )
+    ).let { base ->
+        // новые предметы: сначала крупные и «главные», мелочь в конце
+        base + listOf(
+            FurnitureType.CORNER_SOFA, FurnitureType.SLIDING_WARDROBE, FurnitureType.HALL_WARDROBE,
+            FurnitureType.BATHTUB, FurnitureType.SHOWER, FurnitureType.KITCHEN_ISLAND,
+            FurnitureType.DINING_TABLE_LARGE, FurnitureType.ROUND_TABLE, FurnitureType.FIREPLACE,
+            FurnitureType.DISPLAY_CABINET, FurnitureType.PANTRY, FurnitureType.CORNER_CABINET,
+            FurnitureType.SINK, FurnitureType.STOVE, FurnitureType.DISHWASHER, FurnitureType.BASE_CABINET,
+            FurnitureType.WALL_CABINET, FurnitureType.HOOD, FurnitureType.WASHING_MACHINE,
+            FurnitureType.TOILET, FurnitureType.WASHBASIN, FurnitureType.BATH_CABINET,
+            FurnitureType.COAT_RACK, FurnitureType.SHOE_RACK, FurnitureType.CONSOLE, FurnitureType.MIRROR,
+            FurnitureType.BENCH, FurnitureType.DRESSING_TABLE, FurnitureType.CRIB, FurnitureType.SIDE_TABLE,
+            FurnitureType.OFFICE_CHAIR, FurnitureType.BAR_STOOL, FurnitureType.POUF, FurnitureType.FLOOR_LAMP
+        )
+    }
 
     private data class WallInfo(
         val start: Point2D,
@@ -204,6 +258,21 @@ object AutoPlacer {
                         add(FurnitureType.DINING_TABLE)
                         repeat(2) { add(FurnitureType.CHAIR) }
                     }
+                }
+
+                FurnitureCategory.BATHROOM -> {
+                    if (areaSqMeters >= 4.5) add(FurnitureType.BATHTUB) else add(FurnitureType.SHOWER)
+                    add(FurnitureType.TOILET)
+                    add(FurnitureType.WASHBASIN)
+                    if (areaSqMeters >= 4.0) add(FurnitureType.WASHING_MACHINE)
+                }
+
+                FurnitureCategory.HALLWAY -> {
+                    add(FurnitureType.SHOE_RACK)
+                    add(FurnitureType.COAT_RACK)
+                    if (areaSqMeters >= 4.0) add(FurnitureType.MIRROR)
+                    if (areaSqMeters >= 5.0) add(FurnitureType.BENCH)
+                    if (areaSqMeters >= 7.0) add(FurnitureType.HALL_WARDROBE)
                 }
 
                 FurnitureCategory.OTHER -> Unit

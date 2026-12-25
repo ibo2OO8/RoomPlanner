@@ -51,7 +51,7 @@ object AiLayoutApplier {
         var exact = 0
         var adjusted = 0
         val maxAdditions = AiAdditionPolicy.maxAdditions(GeometryEngine.calculateArea(room), seats)
-        val allowedAdditionTypes = roomType?.let { type -> AiLayoutPrompt.catalogFor(type).map { it.type }.toSet() }
+        val allowedAdditionTypes = roomType?.let { type -> AiLayoutPrompt.catalogFor(type, AiAdditionPolicy.hasModularKitchen(templates)).map { it.type }.toSet() }
         val addedByType = mutableMapOf<FurnitureType, Int>()
         var added = 0
 
@@ -63,7 +63,7 @@ object AiLayoutApplier {
             if (isAddition) {
                 val allowed = added < maxAdditions &&
                     (allowedAdditionTypes == null || item.type in allowedAdditionTypes) &&
-                    (addedByType[item.type] ?: 0) < AiAdditionPolicy.remainingFor(item.type, templates, seats)
+                    (addedByType[AiAdditionPolicy.familyKey(item.type)] ?: 0) < AiAdditionPolicy.remainingFor(item.type, templates, seats)
                 if (!allowed) continue
             }
 
@@ -81,7 +81,8 @@ object AiLayoutApplier {
             }
             if (isAddition) {
                 added++
-                addedByType[item.type] = (addedByType[item.type] ?: 0) + 1
+                val key = AiAdditionPolicy.familyKey(item.type)
+                addedByType[key] = (addedByType[key] ?: 0) + 1
             }
             room = room.copy(furniture = room.furniture + fit.first)
             if (fit.second) adjusted++ else exact++
