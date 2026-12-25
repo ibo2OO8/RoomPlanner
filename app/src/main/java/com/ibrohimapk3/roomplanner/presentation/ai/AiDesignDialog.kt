@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -72,7 +73,13 @@ fun AiDesignDialog(
                         style = MaterialTheme.typography.bodyMedium
                     )
                 } else {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -90,7 +97,7 @@ fun AiDesignDialog(
                                 "ИИ обязательно использует эти предметы и может добавить недостающее, но не повторяет то, что у вас уже есть. " +
                                     "Результат можно отменить кнопкой «Отменить».",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
                             )
                         }
                     }
@@ -148,7 +155,10 @@ fun AiDesignDialog(
 
 @Composable
 private fun VariantCard(room: Room, variant: AppliedVariant, onApply: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+    ) {
         Column(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -169,7 +179,7 @@ private fun VariantCard(room: Room, variant: AppliedVariant, onApply: () -> Unit
             }
             Text(
                 text = "Предметов: ${variant.furnitureCount}" +
-                    (if (variant.addedCount > 0) " (добавлено ИИ: ${variant.addedCount})" else "") +
+                    (if (variant.addedCount > 0) " (добавлено: ${variant.addedCount})" else "") +
                     unplacedText,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

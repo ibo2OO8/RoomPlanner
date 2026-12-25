@@ -1,6 +1,7 @@
 package com.ibrohimapk3.roomplanner.domain.ai
 
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureCategory
+import com.ibrohimapk3.roomplanner.domain.model.FurnitureType
 import com.ibrohimapk3.roomplanner.domain.model.Room
 import com.ibrohimapk3.roomplanner.domain.placement.AutoPlacer
 import kotlin.coroutines.cancellation.CancellationException
@@ -33,8 +34,10 @@ class AiLayoutPlanner(private val service: LayoutAiService) {
             return fallback(room, roomType, "ИИ ответил в неожиданном формате.")
         }
 
+        val seats = AiWishes.parseSeats(wishes)
         val applied = parsed.variants
-            .map { AiLayoutApplier.apply(room, it, room.furniture, roomType) }
+            .map { AiLayoutApplier.apply(room, it, room.furniture, roomType, seats) }
+            .map { AiSetCompleter.complete(it, room.furniture, roomType, seats) }
             .filter { it.furnitureCount > 0 }
             .distinctBy { variant ->
                 variant.room.furniture.map { "${it.type}:${it.x}:${it.y}:${it.rotation}" }.sorted()
@@ -43,7 +46,17 @@ class AiLayoutPlanner(private val service: LayoutAiService) {
         if (applied.isEmpty()) {
             return fallback(room, roomType, "ИИ не смог предложить подходящую расстановку.")
         }
-        return AiPlan(applied, notice = null)
+        return AiPlan(applied, notice = seatsNotice(applied, roomType, seats))
+    }
+
+    /** Честно сообщаем, если для нужного числа людей не хватило места. */
+    private fun seatsNotice(variants: List<AppliedVariant>, roomType: FurnitureCategory, seats: Int?): String? {
+        if (seats == null) return null
+        if (AiLayoutPrompt.catalogFor(roomType).none { it.type == FurnitureType.CHAIR }) return null
+        val best = variants.maxOf { AiSetCompleter.seatsIn(it) }
+        if (best >= AiAdditionPolicy.chairsFor(seats)) return null
+        return "Для $seats человек в этой комнате не хватило места: в лучшем варианте поместилось мест: $best. " +
+            "Можно уменьшить мебель или выбрать комнату побольше."
     }
 
     /** Запасной вариант без ИИ: то же, что делает кнопка «Авторасстановка». */

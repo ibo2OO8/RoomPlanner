@@ -138,7 +138,9 @@ fun EditorBottomLibraryPanel(
                             ArchFilterChip(
                                 label = category.displayName,
                                 selected = category == selectedCategory,
-                                onClick = { onCategorySelected(category) }
+                                onClick = { onCategorySelected(category) },
+                                // тот же размер текста, что у кнопок «Авторасстановка» и «ИИ-дизайн»
+                                textStyle = MaterialTheme.typography.labelLarge
                             )
                         }
                         // Набор мебели для выбранной комнаты расставляется одной кнопкой

@@ -38,7 +38,8 @@ object AiLayoutApplier {
         baseRoom: Room,
         variant: AiLayoutVariant,
         templates: List<Furniture>,
-        roomType: FurnitureCategory? = null
+        roomType: FurnitureCategory? = null,
+        seats: Int? = null
     ): AppliedVariant {
         var room = baseRoom.copy(furniture = emptyList())
         val keepUserSet = templates.isNotEmpty()
@@ -49,7 +50,7 @@ object AiLayoutApplier {
         val rejected = mutableListOf<Furniture>()
         var exact = 0
         var adjusted = 0
-        val maxAdditions = AiAdditionPolicy.maxAdditions(GeometryEngine.calculateArea(room))
+        val maxAdditions = AiAdditionPolicy.maxAdditions(GeometryEngine.calculateArea(room), seats)
         val allowedAdditionTypes = roomType?.let { type -> AiLayoutPrompt.catalogFor(type).map { it.type }.toSet() }
         val addedByType = mutableMapOf<FurnitureType, Int>()
         var added = 0
@@ -62,7 +63,7 @@ object AiLayoutApplier {
             if (isAddition) {
                 val allowed = added < maxAdditions &&
                     (allowedAdditionTypes == null || item.type in allowedAdditionTypes) &&
-                    (addedByType[item.type] ?: 0) < AiAdditionPolicy.remainingFor(item.type, templates)
+                    (addedByType[item.type] ?: 0) < AiAdditionPolicy.remainingFor(item.type, templates, seats)
                 if (!allowed) continue
             }
 

@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -318,7 +319,8 @@ fun ArchFilterChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    useAccentSelection: Boolean = false
+    useAccentSelection: Boolean = false,
+    textStyle: TextStyle = MaterialTheme.typography.labelMedium
 ) {
     val bg = when {
         selected && useAccentSelection -> ArchSelectionTint
@@ -347,7 +349,7 @@ fun ArchFilterChip(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
+            style = textStyle,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             color = textColor,
             maxLines = 1

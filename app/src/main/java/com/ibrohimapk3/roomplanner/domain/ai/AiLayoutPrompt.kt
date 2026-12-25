@@ -63,6 +63,8 @@ object AiLayoutPrompt {
         val bounds = GeometryMath.boundingBox(points)
         val area = GeometryEngine.calculateArea(room)
         val halfWall = room.wallThickness / 2.0
+        val seats = AiWishes.parseSeats(wishes)
+        val needsSeats = seats != null && catalogFor(roomType).any { it.type == FurnitureType.CHAIR }
 
         appendLine("Ты — профессиональный дизайнер интерьеров. Предложи 3 РАЗНЫХ красивых и практичных варианта расстановки мебели в комнате.")
         appendLine()
@@ -105,7 +107,14 @@ object AiLayoutPrompt {
             )
         }
         if (wishes.isNotBlank()) {
-            appendLine("Пожелания пользователя: «${wishes.trim().take(300).replace('\n', ' ')}».")
+            appendLine("ГЛАВНОЕ ПОЖЕЛАНИЕ ПОЛЬЗОВАТЕЛЯ: «${wishes.trim().take(300).replace('\n', ' ')}».")
+            appendLine("Пожелание важнее всех ограничений на добавки ниже: чтобы его выполнить, добавляй мебель из списка, даже если комната небольшая (проходы при этом оставляй свободными).")
+        }
+        if (needsSeats) {
+            appendLine(
+                "Нужно $seats мест за столом: в КАЖДОМ варианте должны быть обеденный стол и не меньше ${AiAdditionPolicy.chairsFor(seats!!)} стульев, " +
+                    "если они есть в списке. Столько стульев ставь вокруг стола (можно часть у стены или скамьёй у стены не заменять)."
+            )
         }
         appendLine()
 
@@ -115,15 +124,18 @@ object AiLayoutPrompt {
             room.furniture.forEach { f ->
                 appendLine("- ${f.type.name} (${f.type.displayName}): ширина ${fmt(f.width)} м × глубина ${fmt(f.depth)} м, высота ${fmt(f.itemHeight)} м")
             }
-            val extras = AiAdditionPolicy.candidates(room, roomType)
-            val extraLimit = AiAdditionPolicy.maxAdditions(area)
+            val extras = AiAdditionPolicy.candidates(room, roomType, seats)
+            val extraLimit = AiAdditionPolicy.maxAdditions(area, seats)
             if (extras.isNotEmpty()) {
                 appendLine()
                 appendLine(
-                    "МОЖНО ДОБАВИТЬ недостающее для красоты и удобства: не больше $extraLimit новых предметов, только из этого списка, " +
-                        "и только если это правда улучшает комнату (в тесной комнате лучше обойтись без добавок). " +
+                    "ДОБАВЬ недостающее: до $extraLimit новых предметов, только из этого списка. " +
+                        "Комната должна выглядеть законченной и жилой: если не хватает основных предметов (обеденной зоны на кухне, тумбочек у кровати, " +
+                        "столика у дивана и т. п.), добавь их в каждом варианте, если проходы остаются свободными. " +
+                        "Два предмета пользователя без добавок — это плохой результат. Не добавляй только то, что реально не помещается. " +
                         "Не повторяй то, что уже есть у пользователя: второй диван, второй шкаф и т. п. не добавляй. " +
-                        "Стулья и тумбочки можно докомплектовать до набора. Каждый добавленный предмет и каждый вариант должен отличаться от других:"
+                        "Стулья и тумбочки можно докомплектовать до набора (стульев всего не больше ${AiAdditionPolicy.chairsFor(max(seats ?: 4, 4))}). " +
+                        "Каждый вариант должен отличаться от других:"
                 )
                 extras.forEach { c ->
                     appendLine("- ${c.type.name} (${c.type.displayName}): ширина ${fmt(c.defaultWidth)} м × глубина ${fmt(c.defaultDepth)} м, высота ${fmt(c.defaultHeight)} м")
@@ -152,7 +164,7 @@ object AiLayoutPrompt {
         appendLine("4. Кухня: гарнитур вдоль стены, холодильник у края гарнитура, обеденный стол с проходом не менее 0.8 м вокруг.")
         appendLine("5. Используй симметрию и ось композиции, группируй предметы в зоны. Не ставь мебель «как попало».")
         appendLine("6. Три варианта должны отличаться идеей (например: классическая у стен, свободная с зонированием, акцент у окна), а не просто сдвигом на несколько сантиметров.")
-        appendLine("7. Если комната маленькая — лучше меньше предметов, но удобно.")
+        appendLine("7. Если комната маленькая — выбирай компактное расположение, но предметы пользователя и его пожелание важнее: их не убирай.")
         appendLine()
 
         appendLine("ФОРМАТ ОТВЕТА")

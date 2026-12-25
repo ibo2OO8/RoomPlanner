@@ -7,6 +7,8 @@ import com.ibrohimapk3.roomplanner.domain.ai.AiLayoutPlanner
 import com.ibrohimapk3.roomplanner.domain.ai.AiAdditionPolicy
 import com.ibrohimapk3.roomplanner.domain.ai.AiLayoutPrompt
 import com.ibrohimapk3.roomplanner.domain.ai.AiLayoutVariant
+import com.ibrohimapk3.roomplanner.domain.ai.AiSetCompleter
+import com.ibrohimapk3.roomplanner.domain.ai.AiWishes
 import com.ibrohimapk3.roomplanner.domain.ai.AiPlacedItem
 import com.ibrohimapk3.roomplanner.domain.ai.Facing
 import com.ibrohimapk3.roomplanner.domain.ai.LayoutAiService
@@ -83,8 +85,8 @@ class AiLayoutTest {
         val room = AutoPlacer.place(livingRoom(), listOf(FurnitureType.SOFA, FurnitureType.TV_STAND)).room
         val prompt = AiLayoutPrompt.build(room, FurnitureCategory.LIVING_ROOM, "")
 
-        val required = prompt.substringAfter("ОБЯЗАТЕЛЬНЫЕ").substringBefore("МОЖНО ДОБАВИТЬ")
-        val extras = prompt.substringAfter("МОЖНО ДОБАВИТЬ")
+        val required = prompt.substringAfter("ОБЯЗАТЕЛЬНЫЕ").substringBefore("ДОБАВЬ недостающее")
+        val extras = prompt.substringAfter("ДОБАВЬ недостающее")
         assertTrue(required.contains("- SOFA"))
         assertTrue(required.contains("- TV_STAND"))
         assertFalse(required.contains("- ARMCHAIR"))
@@ -265,6 +267,86 @@ class AiLayoutTest {
         assertEquals(1, AiAdditionPolicy.remainingFor(FurnitureType.RUG, emptyList()))
         assertEquals(1, AiAdditionPolicy.maxAdditions(3.0))
         assertEquals(6, AiAdditionPolicy.maxAdditions(60.0))
+    }
+
+    // ---------- Пожелания: число людей и «ленивый» ответ ИИ ----------
+
+    @Test
+    fun `wishes parser finds number of people`() {
+        assertEquals(6, AiWishes.parseSeats("нужна комната для 6 людей"))
+        assertEquals(6, AiWishes.parseSeats("кухня на 6 человек"))
+        assertEquals(6, AiWishes.parseSeats("Нужна кухня для шести человек"))
+        assertEquals(5, AiWishes.parseSeats("семья из 5 человек, светлая"))
+        assertEquals(4, AiWishes.parseSeats("на четверых"))
+        assertNull(AiWishes.parseSeats("скандинавский стиль, светлые тона"))
+        assertNull(AiWishes.parseSeats("шкаф 3 метра"))
+        assertNull(AiWishes.parseSeats(""))
+    }
+
+    @Test
+    fun `seats widen chair and addition limits`() {
+        assertEquals(6, AiAdditionPolicy.remainingFor(FurnitureType.CHAIR, emptyList(), 6))
+        assertEquals(4, AiAdditionPolicy.remainingFor(FurnitureType.CHAIR, emptyList(), 2))
+        assertEquals(10, AiAdditionPolicy.remainingFor(FurnitureType.CHAIR, emptyList(), 12))
+        assertTrue(AiAdditionPolicy.maxAdditions(8.0, 6) >= 8)
+        assertEquals(AiAdditionPolicy.maxAdditions(8.0), AiAdditionPolicy.maxAdditions(8.0, null))
+    }
+
+    @Test
+    fun `prompt makes wishes the main goal and asks for seats`() {
+        val base = PolygonBuilder.createRectangle("Кухня", 4.0, 3.5, 2.7)
+        val room = AutoPlacer.place(base, listOf(FurnitureType.KITCHEN_SET, FurnitureType.REFRIGERATOR)).room
+        val prompt = AiLayoutPrompt.build(room, FurnitureCategory.KITCHEN, "нужна комната для 6 людей")
+        assertTrue(prompt.contains("ГЛАВНОЕ ПОЖЕЛАНИЕ"))
+        assertTrue(prompt.contains("Нужно 6 мест"))
+        assertTrue(prompt.contains("стульев всего не больше 6"))
+        assertFalse(prompt.contains("обойтись без добавок"))
+    }
+
+    @Test
+    fun `lazy ai answer is topped up with dining table and six chairs`() {
+        val base = PolygonBuilder.createRectangle("Кухня", 4.5, 4.0, 2.7)
+        val start = AutoPlacer.place(base, listOf(FurnitureType.KITCHEN_SET, FurnitureType.REFRIGERATOR)).room
+        // ИИ вернул только то, что уже есть
+        val variant = AiLayoutVariant(
+            "ленивый", "",
+            start.furniture.map { AiPlacedItem(it.type, it.x, it.y, null) }
+        )
+        val applied = AiLayoutApplier.apply(start, variant, start.furniture, FurnitureCategory.KITCHEN, 6)
+        assertEquals(0, applied.addedCount)
+
+        val done = AiSetCompleter.complete(applied, start.furniture, FurnitureCategory.KITCHEN, 6)
+
+        assertEquals(1, done.room.furniture.count { it.type == FurnitureType.DINING_TABLE })
+        assertEquals(6, AiSetCompleter.seatsIn(done))
+        assertEquals(done.room.furniture.size - start.furniture.size, done.addedCount)
+        assertEquals(1, done.room.furniture.count { it.type == FurnitureType.KITCHEN_SET })
+        assertEquals(1, done.room.furniture.count { it.type == FurnitureType.REFRIGERATOR })
+        assertNoWarnings(done.room)
+    }
+
+    @Test
+    fun `completer adds the usual set without seats and never repeats user types`() {
+        val start = AutoPlacer.place(livingRoom(), listOf(FurnitureType.SOFA)).room
+        val variant = AiLayoutVariant("v", "", start.furniture.map { AiPlacedItem(it.type, it.x, it.y, null) })
+        val applied = AiLayoutApplier.apply(start, variant, start.furniture, FurnitureCategory.LIVING_ROOM)
+
+        val done = AiSetCompleter.complete(applied, start.furniture, FurnitureCategory.LIVING_ROOM)
+
+        assertEquals(1, done.room.furniture.count { it.type == FurnitureType.SOFA })
+        assertTrue(done.room.furniture.any { it.type == FurnitureType.TV_STAND })
+        assertTrue(done.addedCount <= AiAdditionPolicy.maxAdditions(GeometryEngine.calculateArea(start)))
+        assertNoWarnings(done.room)
+    }
+
+    @Test
+    fun `planner warns when there is no room for all seats`() {
+        val tiny = PolygonBuilder.createRectangle("Кухня", 2.6, 2.4, 2.7)
+        val start = AutoPlacer.place(tiny, listOf(FurnitureType.KITCHEN_SET)).room
+        val answer = """{"layouts":[{"name":"a","description":"","furniture":[{"type":"KITCHEN_SET","x":1.3,"y":0.4,"facing":"south"}]}]}"""
+        val plan = runBlocking { AiLayoutPlanner(FakeService(Result.success(answer))).plan(start, FurnitureCategory.KITCHEN, "на 6 человек") }
+        assertNotNull(plan.notice)
+        assertTrue(plan.notice!!.contains("не хватило места"))
     }
 
     // ---------- Планировщик ----------
