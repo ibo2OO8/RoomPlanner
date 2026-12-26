@@ -127,4 +127,49 @@ class FurnitureCatalogTest {
         assertFalse(prompt.contains("- KITCHEN_SET"))
         assertTrue(prompt.contains("висит на высоте"))
     }
+
+    @Test
+    fun `there are many room types and each has a lot of furniture`() {
+        val rooms = FurnitureCategory.entries.filter { it != FurnitureCategory.OTHER }
+        assertTrue(rooms.size >= 10)
+        rooms.forEach { room ->
+            val list = FurnitureCatalog.forRoom(room)
+            assertTrue("В комнате $room мало мебели: ${list.size}", list.size >= 8)
+            assertTrue(AiLayoutPrompt.catalogFor(room).isNotEmpty())
+            assertTrue(AiLayoutPrompt.roomHint(room).isNotBlank())
+        }
+    }
+
+    @Test
+    fun `kids room offers beds and desks from other sections`() {
+        val types = FurnitureCatalog.forRoom(FurnitureCategory.KIDS_ROOM).map { it.type }
+        assertTrue(FurnitureType.KIDS_BED in types && FurnitureType.WARDROBE in types && FurnitureType.OFFICE_CHAIR in types)
+        assertFalse(FurnitureType.TOILET in types)
+    }
+
+    @Test
+    fun `default set of every room type is arranged without warnings`() {
+        val sizes = mapOf(
+            FurnitureCategory.LIVING_ROOM to (5.0 to 4.0), FurnitureCategory.BEDROOM to (4.0 to 3.5),
+            FurnitureCategory.KITCHEN to (4.0 to 3.0), FurnitureCategory.DINING_ROOM to (4.5 to 3.5),
+            FurnitureCategory.KIDS_ROOM to (3.8 to 3.0), FurnitureCategory.OFFICE to (3.5 to 3.0),
+            FurnitureCategory.BATHROOM to (2.6 to 2.2), FurnitureCategory.HALLWAY to (3.0 to 2.0),
+            FurnitureCategory.DRESSING_ROOM to (2.8 to 2.3), FurnitureCategory.BALCONY to (3.6 to 1.4)
+        )
+        sizes.forEach { (category, size) ->
+            val room = PolygonBuilder.createRectangle(category.name, size.first, size.second, 2.7)
+            val result = AutoPlacer.arrange(room, category)
+            assertTrue("$category: ничего не поставилось", result.room.furniture.size >= 3)
+            val warnings = ConstraintChecker.validateRoom(result.room)
+            assertTrue("$category: ${warnings.map { it.message }}", warnings.isEmpty())
+        }
+    }
+
+    @Test
+    fun `ai catalog is bound to the room type`() {
+        val bath = AiLayoutPrompt.catalogFor(FurnitureCategory.BATHROOM).map { it.type }
+        assertTrue(FurnitureType.TOILET in bath && FurnitureType.SOFA !in bath)
+        val dining = AiLayoutPrompt.catalogFor(FurnitureCategory.DINING_ROOM).map { it.type }
+        assertTrue(FurnitureType.DINING_TABLE in dining && FurnitureType.SIDEBOARD in dining && FurnitureType.CHAIR in dining)
+    }
 }

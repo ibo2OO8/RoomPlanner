@@ -48,8 +48,13 @@ private val selectableRoomTypes = listOf(
     FurnitureCategory.LIVING_ROOM to "Гостиная",
     FurnitureCategory.BEDROOM to "Спальня",
     FurnitureCategory.KITCHEN to "Кухня",
+    FurnitureCategory.DINING_ROOM to "Столовая",
+    FurnitureCategory.KIDS_ROOM to "Детская",
+    FurnitureCategory.OFFICE to "Кабинет",
     FurnitureCategory.BATHROOM to "Ванная",
-    FurnitureCategory.HALLWAY to "Прихожая"
+    FurnitureCategory.HALLWAY to "Прихожая",
+    FurnitureCategory.DRESSING_ROOM to "Гардеробная",
+    FurnitureCategory.BALCONY to "Балкон"
 )
 
 @Composable

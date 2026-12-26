@@ -9,6 +9,7 @@ import com.ibrohimapk3.roomplanner.domain.model.FurnitureCatalogItem
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureCategory
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureType
 import com.ibrohimapk3.roomplanner.domain.model.Room
+import com.ibrohimapk3.roomplanner.domain.model.RoomProfiles
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
@@ -29,7 +30,7 @@ object AiLayoutPrompt {
                 item.type != FurnitureType.CUSTOM_ITEM &&
                 // отдельные кухонные модули ИИ получает, только если пользователь сам собирает кухню из модулей
                 (includeModular || item.type !in AiAdditionPolicy.modularKitchen) &&
-                (item.type.category == roomType || item.type.category == FurnitureCategory.OTHER)
+                RoomProfiles.allows(roomType, item.type)
         }
 
     /** Какой тип комнаты вероятнее всего у пользователя, судя по мебели, которую он уже добавил. */
@@ -57,8 +58,13 @@ object AiLayoutPrompt {
         FurnitureCategory.LIVING_ROOM -> "гостиная"
         FurnitureCategory.BEDROOM -> "спальня"
         FurnitureCategory.KITCHEN -> "кухня"
+        FurnitureCategory.DINING_ROOM -> "столовая"
+        FurnitureCategory.KIDS_ROOM -> "детская"
+        FurnitureCategory.OFFICE -> "кабинет"
         FurnitureCategory.BATHROOM -> "ванная"
         FurnitureCategory.HALLWAY -> "прихожая"
+        FurnitureCategory.DRESSING_ROOM -> "гардеробная"
+        FurnitureCategory.BALCONY -> "балкон"
         FurnitureCategory.OTHER -> "универсальная комната"
     }
 
@@ -167,12 +173,11 @@ object AiLayoutPrompt {
         appendLine("2. Гостиная: диван спинкой к стене или как зонирующий элемент; ТВ-тумба напротив дивана на расстоянии 2–3.5 м и смотрит на него; журнальный столик перед диваном на 0.4–0.5 м; ковёр под столиком; кресла сбоку лицом к столику.")
         appendLine("3. Спальня: кровать изголовьем к стене, по бокам тумбочки (с боков кровати оставь проход); шкаф в углу или вдоль глухой стены; комод и стол — вдоль свободных стен.")
         appendLine("4. Кухня: гарнитур вдоль стены, холодильник у края гарнитура, обеденный стол с проходом не менее 0.8 м вокруг.")
-        appendLine("5. Ванная: ванна или душевая кабина вдоль стены или в углу, унитаз и раковина рядом, стиральная машина у стены; перед сантехникой свободно не меньше 0.6 м.")
-        appendLine("6. Прихожая: обувница и вешалка у входа, зеркало на свободной стене, проход не уже 0.9 м.")
-        appendLine("7. Кухня из отдельных модулей: плита и мойка в одну линию вдоль стены с нижними шкафами между ними, вытяжка строго над плитой. Предметы с подъёмом (навесные шкафы, вытяжка) висят над нижними и на плане могут занимать то же место.")
-        appendLine("8. Используй симметрию и ось композиции, группируй предметы в зоны. Не ставь мебель «как попало».")
-        appendLine("9. Три варианта должны отличаться идеей (например: классическая у стен, свободная с зонированием, акцент у окна), а не просто сдвигом на несколько сантиметров.")
-        appendLine("10. Если комната маленькая — выбирай компактное расположение, но предметы пользователя и его пожелание важнее: их не убирай.")
+        appendLine("5. Особенности комнаты (${roomTypeName(roomType)}): ${roomHint(roomType)}")
+        appendLine("6. Кухня из отдельных модулей: плита и мойка в одну линию вдоль стены с нижними шкафами между ними, вытяжка строго над плитой. Предметы с подъёмом (навесные шкафы, вытяжка) висят над нижними и на плане могут занимать то же место.")
+        appendLine("7. Используй симметрию и ось композиции, группируй предметы в зоны. Не ставь мебель «как попало».")
+        appendLine("8. Три варианта должны отличаться идеей (например: классическая у стен, свободная с зонированием, акцент у окна), а не просто сдвигом на несколько сантиметров.")
+        appendLine("9. Если комната маленькая — выбирай компактное расположение, но предметы пользователя и его пожелание важнее: их не убирай.")
         appendLine()
 
         appendLine("ФОРМАТ ОТВЕТА")
@@ -188,6 +193,21 @@ object AiLayoutPrompt {
             "в восточной стене (право)" to kotlin.math.abs(e.x - maxX)
         )
         return distances.minBy { it.second }.first
+    }
+
+    /** Короткий совет по расстановке для типа комнаты. */
+    fun roomHint(roomType: FurnitureCategory): String = when (roomType) {
+        FurnitureCategory.LIVING_ROOM -> "диван напротив ТВ или камина, вокруг журнального столика проход не уже 0.6 м."
+        FurnitureCategory.BEDROOM -> "изголовье кровати у стены, тумбочки по бокам, шкаф не мешает двери."
+        FurnitureCategory.KITCHEN -> "рабочий треугольник: мойка, плита и холодильник рядом, обеденная зона отдельно."
+        FurnitureCategory.DINING_ROOM -> "стол в центре, вокруг него не меньше 0.8 м свободно для стульев, буфет и сервант у стены."
+        FurnitureCategory.KIDS_ROOM -> "кровать подальше от двери, рабочий стол у окна, в центре свободное место для игр, острых углов в проходе нет."
+        FurnitureCategory.OFFICE -> "стол боком или лицом к окну, кресло с запасом 0.9 м позади, стеллажи у стены."
+        FurnitureCategory.BATHROOM -> "ванна или душ вдоль стены или в углу, унитаз и раковина рядом, перед сантехникой свободно не меньше 0.6 м."
+        FurnitureCategory.HALLWAY -> "обувница и вешалка у входа, зеркало на свободной стене, проход не уже 0.9 м."
+        FurnitureCategory.DRESSING_ROOM -> "хранение вдоль стен буквой П или Г, посередине проход не уже 0.9 м, зеркало на свободной стене."
+        FurnitureCategory.BALCONY -> "лёгкая мебель вдоль стены, проход к двери и окну свободен, цветы и ящики у края."
+        FurnitureCategory.OTHER -> "расставляй по назначению предметов."
     }
 
     /** Пометка для предметов, которые висят над полом (навесной шкаф, вытяжка). */

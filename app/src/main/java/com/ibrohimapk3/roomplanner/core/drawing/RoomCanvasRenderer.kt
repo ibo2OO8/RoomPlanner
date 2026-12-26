@@ -653,7 +653,7 @@ object RoomCanvasRenderer {
                 )
             }
 
-            FurnitureType.SOFA, FurnitureType.ARMCHAIR, FurnitureType.CORNER_SOFA -> {
+            FurnitureType.SOFA, FurnitureType.ARMCHAIR, FurnitureType.CORNER_SOFA, FurnitureType.RECLINER, FurnitureType.DAYBED -> {
                 // Спинка и подлокотники
                 drawRect(
                     color = detailColor,
@@ -672,7 +672,7 @@ object RoomCanvasRenderer {
                 )
             }
 
-            FurnitureType.SINGLE_BED, FurnitureType.DOUBLE_BED -> {
+            FurnitureType.SINGLE_BED, FurnitureType.DOUBLE_BED, FurnitureType.KIDS_BED, FurnitureType.BUNK_BED, FurnitureType.CRIB -> {
                 // Подушки у изголовья
                 val pillowH = d * 0.2f
                 if (type == FurnitureType.DOUBLE_BED) {

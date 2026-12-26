@@ -132,6 +132,65 @@ object AutoPlacer {
         FurnitureType.HALL_WARDROBE to Profile(wall = true, corner = true, longWall = true),
         // Другое
         FurnitureType.POUF to Profile(center = true, near = FurnitureType.SOFA),
+        // Гостиная и спальня
+        FurnitureType.RECLINER to Profile(wall = true, facing = FurnitureType.TV_STAND),
+        FurnitureType.PIANO to Profile(wall = true, centeredOnWall = true),
+        FurnitureType.AQUARIUM to Profile(wall = true, centeredOnWall = true),
+        FurnitureType.DAYBED to Profile(wall = true, longWall = true),
+        FurnitureType.CHEST to Profile(wall = true),
+        FurnitureType.TALL_DRESSER to Profile(wall = true, corner = true),
+        // Кухня и столовая
+        FurnitureType.KITCHEN_NOOK to Profile(wall = true, corner = true),
+        FurnitureType.FRIDGE_LARGE to Profile(wall = true, corner = true),
+        FurnitureType.OVEN_TOWER to Profile(wall = true, corner = true),
+        FurnitureType.TROLLEY to Profile(wall = true),
+        FurnitureType.SIDEBOARD to Profile(wall = true, centeredOnWall = true),
+        FurnitureType.CHINA_CABINET to Profile(wall = true, corner = true),
+        FurnitureType.DINING_BENCH to Profile(wall = true),
+        FurnitureType.WINE_RACK to Profile(wall = true, corner = true),
+        FurnitureType.TEA_TROLLEY to Profile(wall = true),
+        FurnitureType.HIGH_CHAIR to Profile(center = true, near = FurnitureType.DINING_TABLE),
+        // Детская
+        FurnitureType.CRIB to Profile(wall = true, corner = true),
+        FurnitureType.KIDS_BED to Profile(wall = true, corner = true, longWall = true),
+        FurnitureType.BUNK_BED to Profile(wall = true, corner = true, longWall = true),
+        FurnitureType.KIDS_DESK to Profile(wall = true, nearWindow = true),
+        FurnitureType.TOY_BOX to Profile(wall = true),
+        FurnitureType.TOY_SHELF to Profile(wall = true),
+        FurnitureType.PLAY_TENT to Profile(wall = true, corner = true),
+        FurnitureType.CHANGING_TABLE to Profile(wall = true),
+        FurnitureType.KIDS_WARDROBE to Profile(wall = true, corner = true),
+        // Кабинет
+        FurnitureType.OFFICE_DESK to Profile(wall = true, nearWindow = true),
+        FurnitureType.CORNER_DESK to Profile(wall = true, corner = true, nearWindow = true),
+        FurnitureType.STANDING_DESK to Profile(wall = true, nearWindow = true),
+        FurnitureType.FILING_CABINET to Profile(wall = true, corner = true),
+        FurnitureType.PRINTER_STAND to Profile(wall = true),
+        FurnitureType.MEETING_TABLE to Profile(center = true),
+        FurnitureType.WHITEBOARD to Profile(wall = true, centeredOnWall = true),
+        // Ванная и прихожая
+        FurnitureType.BIDET to Profile(wall = true, near = FurnitureType.TOILET),
+        FurnitureType.DOUBLE_SINK to Profile(wall = true, centeredOnWall = true),
+        FurnitureType.CORNER_BATH to Profile(wall = true, corner = true),
+        FurnitureType.TOWEL_WARMER to Profile(wall = true),
+        FurnitureType.LAUNDRY_BASKET to Profile(wall = true, corner = true),
+        FurnitureType.COAT_STAND to Profile(wall = true, corner = true),
+        FurnitureType.SHOE_BENCH to Profile(wall = true),
+        FurnitureType.UMBRELLA_STAND to Profile(wall = true, corner = true),
+        // Гардеробная
+        FurnitureType.CLOTHES_RAIL to Profile(wall = true, longWall = true),
+        FurnitureType.WARDROBE_SHELVES to Profile(wall = true, corner = true),
+        FurnitureType.SHOE_SHELF to Profile(wall = true, corner = true),
+        FurnitureType.DRAWER_ISLAND to Profile(center = true),
+        FurnitureType.IRONING_BOARD to Profile(wall = true),
+        // Балкон
+        FurnitureType.LOUNGER to Profile(wall = true, longWall = true),
+        FurnitureType.FOLDING_TABLE to Profile(wall = true),
+        FurnitureType.FOLDING_CHAIR to Profile(wall = true, near = FurnitureType.FOLDING_TABLE),
+        FurnitureType.FLOWER_STAND to Profile(wall = true, corner = true),
+        FurnitureType.STORAGE_BOX to Profile(wall = true, corner = true),
+        FurnitureType.CLOTHES_DRYER to Profile(wall = true),
+        FurnitureType.HAMMOCK_CHAIR to Profile(wall = true, corner = true),
         FurnitureType.FLOOR_LAMP to Profile(wall = true, corner = true)
     )
 
@@ -273,6 +332,60 @@ object AutoPlacer {
                     if (areaSqMeters >= 4.0) add(FurnitureType.MIRROR)
                     if (areaSqMeters >= 5.0) add(FurnitureType.BENCH)
                     if (areaSqMeters >= 7.0) add(FurnitureType.HALL_WARDROBE)
+                }
+
+                FurnitureCategory.DINING_ROOM -> {
+                    if (areaSqMeters >= 14.0) {
+                        add(FurnitureType.DINING_TABLE_LARGE)
+                        repeat(6) { add(FurnitureType.CHAIR) }
+                    } else {
+                        add(FurnitureType.DINING_TABLE)
+                        repeat(if (areaSqMeters >= 9.0) 4 else 2) { add(FurnitureType.CHAIR) }
+                    }
+                    if (areaSqMeters >= 10.0) add(FurnitureType.SIDEBOARD)
+                    if (areaSqMeters >= 14.0) add(FurnitureType.CHINA_CABINET)
+                    if (areaSqMeters >= 16.0) add(FurnitureType.WINE_RACK)
+                }
+
+                FurnitureCategory.KIDS_ROOM -> {
+                    add(FurnitureType.KIDS_BED)
+                    add(FurnitureType.KIDS_WARDROBE)
+                    if (areaSqMeters >= 7.0) {
+                        add(FurnitureType.KIDS_DESK)
+                        add(FurnitureType.OFFICE_CHAIR)
+                    }
+                    if (areaSqMeters >= 8.0) add(FurnitureType.TOY_SHELF)
+                    if (areaSqMeters >= 10.0) {
+                        add(FurnitureType.TOY_BOX)
+                        add(FurnitureType.RUG)
+                    }
+                    if (areaSqMeters >= 12.0) add(FurnitureType.BOOKCASE)
+                }
+
+                FurnitureCategory.OFFICE -> {
+                    add(FurnitureType.OFFICE_DESK)
+                    add(FurnitureType.OFFICE_CHAIR)
+                    if (areaSqMeters >= 6.0) add(FurnitureType.FILING_CABINET)
+                    if (areaSqMeters >= 8.0) add(FurnitureType.BOOKCASE)
+                    if (areaSqMeters >= 10.0) add(FurnitureType.PLANT)
+                    if (areaSqMeters >= 12.0) add(FurnitureType.PRINTER_STAND)
+                    if (areaSqMeters >= 14.0) add(FurnitureType.SOFA)
+                }
+
+                FurnitureCategory.DRESSING_ROOM -> {
+                    add(FurnitureType.WARDROBE_SHELVES)
+                    add(FurnitureType.CLOTHES_RAIL)
+                    if (areaSqMeters >= 3.0) add(FurnitureType.SHOE_SHELF)
+                    if (areaSqMeters >= 4.0) add(FurnitureType.MIRROR)
+                    if (areaSqMeters >= 6.0) add(FurnitureType.DRAWER_ISLAND)
+                }
+
+                FurnitureCategory.BALCONY -> {
+                    add(FurnitureType.FOLDING_TABLE)
+                    repeat(2) { add(FurnitureType.FOLDING_CHAIR) }
+                    if (areaSqMeters >= 3.0) add(FurnitureType.FLOWER_STAND)
+                    if (areaSqMeters >= 4.0) add(FurnitureType.STORAGE_BOX)
+                    if (areaSqMeters >= 5.0) add(FurnitureType.LOUNGER)
                 }
 
                 FurnitureCategory.OTHER -> Unit
