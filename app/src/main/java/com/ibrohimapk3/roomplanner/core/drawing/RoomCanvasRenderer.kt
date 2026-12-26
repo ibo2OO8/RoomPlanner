@@ -26,6 +26,7 @@ import com.ibrohimapk3.roomplanner.domain.model.ArchitecturalElementType
 import com.ibrohimapk3.roomplanner.domain.model.DoorSwingDirection
 import com.ibrohimapk3.roomplanner.domain.model.Furniture
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureType
+import com.ibrohimapk3.roomplanner.domain.model.isRound
 import com.ibrohimapk3.roomplanner.domain.model.Room
 import java.util.Locale
 import kotlin.math.PI
@@ -470,7 +471,7 @@ object RoomCanvasRenderer {
             val topLeft = Offset(center.x - wPx / 2f, center.y - dPx / 2f)
             val rectSize = Size(wPx, dPx)
 
-            if (item.type == FurnitureType.PLANT) {
+            if (item.type.isRound) {
                 val radius = minOf(wPx, dPx) / 2f
                 drawCircle(
                     color = baseColor.copy(alpha = 0.28f),
@@ -569,7 +570,90 @@ object RoomCanvasRenderer {
         val d = rectSize.height
         val detailColor = style.wallColor.copy(alpha = 0.22f)
         when (type) {
-            FurnitureType.SOFA, FurnitureType.ARMCHAIR -> {
+            FurnitureType.STOVE -> {
+                // Четыре конфорки
+                val r = minOf(w, d) * 0.17f
+                for (cx in listOf(0.3f, 0.7f)) for (cy in listOf(0.3f, 0.7f)) {
+                    drawCircle(
+                        color = detailColor,
+                        radius = r,
+                        center = Offset(topLeft.x + w * cx, topLeft.y + d * cy),
+                        style = Stroke(width = 1.6f)
+                    )
+                }
+            }
+
+            FurnitureType.SINK -> {
+                // Чаша мойки и кран
+                drawRoundRect(
+                    color = detailColor,
+                    topLeft = Offset(topLeft.x + w * 0.12f, topLeft.y + d * 0.18f),
+                    size = Size(w * 0.62f, d * 0.64f),
+                    cornerRadius = CornerRadius(6f, 6f)
+                )
+                drawCircle(
+                    color = detailColor,
+                    radius = minOf(w, d) * 0.06f,
+                    center = Offset(topLeft.x + w * 0.86f, topLeft.y + d * 0.5f)
+                )
+            }
+
+            FurnitureType.BATHTUB -> {
+                drawRoundRect(
+                    color = detailColor,
+                    topLeft = Offset(topLeft.x + w * 0.05f, topLeft.y + d * 0.12f),
+                    size = Size(w * 0.9f, d * 0.76f),
+                    cornerRadius = CornerRadius(minOf(w, d) * 0.3f, minOf(w, d) * 0.3f)
+                )
+            }
+
+            FurnitureType.SHOWER -> {
+                // Диагональ двери и слив
+                drawLine(
+                    color = detailColor,
+                    start = topLeft,
+                    end = Offset(topLeft.x + w, topLeft.y + d),
+                    strokeWidth = 1.6f
+                )
+                drawCircle(
+                    color = detailColor,
+                    radius = minOf(w, d) * 0.07f,
+                    center = Offset(topLeft.x + w * 0.5f, topLeft.y + d * 0.5f)
+                )
+            }
+
+            FurnitureType.TOILET -> {
+                // Бачок у стены и чаша
+                drawRect(
+                    color = detailColor,
+                    topLeft = topLeft,
+                    size = Size(w, d * 0.28f)
+                )
+                drawOval(
+                    color = detailColor,
+                    topLeft = Offset(topLeft.x + w * 0.1f, topLeft.y + d * 0.32f),
+                    size = Size(w * 0.8f, d * 0.62f)
+                )
+            }
+
+            FurnitureType.WASHBASIN -> {
+                drawOval(
+                    color = detailColor,
+                    topLeft = Offset(topLeft.x + w * 0.15f, topLeft.y + d * 0.2f),
+                    size = Size(w * 0.7f, d * 0.6f)
+                )
+            }
+
+            FurnitureType.WASHING_MACHINE, FurnitureType.DISHWASHER -> {
+                drawCircle(
+                    color = detailColor,
+                    radius = minOf(w, d) * 0.3f,
+                    center = Offset(topLeft.x + w * 0.5f, topLeft.y + d * 0.55f),
+                    style = Stroke(width = 1.6f)
+                )
+            }
+
+            FurnitureType.SOFA, FurnitureType.ARMCHAIR, FurnitureType.CORNER_SOFA, FurnitureType.RECLINER, FurnitureType.DAYBED -> {
                 // Спинка и подлокотники
                 drawRect(
                     color = detailColor,
@@ -588,7 +672,7 @@ object RoomCanvasRenderer {
                 )
             }
 
-            FurnitureType.SINGLE_BED, FurnitureType.DOUBLE_BED -> {
+            FurnitureType.SINGLE_BED, FurnitureType.DOUBLE_BED, FurnitureType.KIDS_BED, FurnitureType.BUNK_BED, FurnitureType.CRIB -> {
                 // Подушки у изголовья
                 val pillowH = d * 0.2f
                 if (type == FurnitureType.DOUBLE_BED) {
@@ -614,7 +698,8 @@ object RoomCanvasRenderer {
                 }
             }
 
-            FurnitureType.WARDROBE, FurnitureType.DRESSER, FurnitureType.BOOKCASE -> {
+            FurnitureType.WARDROBE, FurnitureType.DRESSER, FurnitureType.BOOKCASE,
+            FurnitureType.SLIDING_WARDROBE, FurnitureType.HALL_WARDROBE, FurnitureType.DISPLAY_CABINET -> {
                 drawLine(
                     color = detailColor,
                     start = Offset(topLeft.x, topLeft.y + d * 0.86f),

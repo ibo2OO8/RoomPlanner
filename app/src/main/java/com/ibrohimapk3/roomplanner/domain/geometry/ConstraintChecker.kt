@@ -87,6 +87,8 @@ object ConstraintChecker {
             for (j in i + 1 until solidFurniture.size) {
                 val a = solidFurniture[i]
                 val b = solidFurniture[j]
+                // Навесной шкаф над нижним, вытяжка над плитой, телевизор на тумбе стоят на разной высоте
+                if (!a.overlapsVertically(b)) continue
                 val cornersA = furnitureCorners.getValue(a.id)
                 val cornersB = furnitureCorners.getValue(b.id)
                 if (GeometryMath.polygonsOverlapSAT(cornersA, cornersB)) {

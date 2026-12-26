@@ -36,6 +36,33 @@ import androidx.compose.material.icons.outlined.MeetingRoom
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Sensors
 import androidx.compose.material.icons.outlined.SingleBed
+import androidx.compose.material.icons.outlined.Air
+import androidx.compose.material.icons.outlined.Bathtub
+import androidx.compose.material.icons.outlined.ChildFriendly
+import androidx.compose.material.icons.outlined.Circle
+import androidx.compose.material.icons.outlined.CleaningServices
+import androidx.compose.material.icons.outlined.Countertops
+import androidx.compose.material.icons.outlined.Fireplace
+import androidx.compose.material.icons.outlined.Flip
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.LocalLaundryService
+import androidx.compose.material.icons.outlined.OutdoorGrill
+import androidx.compose.material.icons.outlined.Shower
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.Wc
+import androidx.compose.material.icons.outlined.BeachAccess
+import androidx.compose.material.icons.outlined.ChildCare
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Microwave
+import androidx.compose.material.icons.outlined.Pets
+import androidx.compose.material.icons.outlined.Piano
+import androidx.compose.material.icons.outlined.Print
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.WineBar
 import androidx.compose.material.icons.outlined.TableBar
 import androidx.compose.material.icons.outlined.TableRestaurant
 import androidx.compose.material.icons.outlined.Tv
@@ -175,7 +202,7 @@ fun EditorBottomLibraryPanel(
                         }
                     }
 
-                    val items = FurnitureCatalog.byCategory(selectedCategory)
+                    val items = FurnitureCatalog.forRoom(selectedCategory)
                     LazyRow(
                         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 10.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -356,6 +383,91 @@ private fun iconForFurniture(type: FurnitureType): ImageVector = when (type) {
     FurnitureType.PLANT -> Icons.Outlined.LocalFlorist
     FurnitureType.DECOR -> Icons.Outlined.Deck
     FurnitureType.CUSTOM_ITEM -> Icons.Outlined.CropSquare
+    FurnitureType.CORNER_SOFA -> Icons.Outlined.Weekend
+    FurnitureType.FIREPLACE -> Icons.Outlined.Fireplace
+    FurnitureType.SIDE_TABLE -> Icons.Outlined.TableBar
+    FurnitureType.DISPLAY_CABINET -> Icons.Outlined.Inventory2
+    FurnitureType.SLIDING_WARDROBE -> Icons.Outlined.Checkroom
+    FurnitureType.DRESSING_TABLE -> Icons.Outlined.Flip
+    FurnitureType.CRIB -> Icons.Outlined.ChildFriendly
+    FurnitureType.OFFICE_CHAIR -> Icons.Outlined.Chair
+    FurnitureType.DINING_TABLE_LARGE -> Icons.Outlined.TableRestaurant
+    FurnitureType.ROUND_TABLE -> Icons.Outlined.TableRestaurant
+    FurnitureType.BAR_STOOL -> Icons.Outlined.Chair
+    FurnitureType.STOVE -> Icons.Outlined.OutdoorGrill
+    FurnitureType.SINK -> Icons.Outlined.WaterDrop
+    FurnitureType.DISHWASHER -> Icons.Outlined.CleaningServices
+    FurnitureType.HOOD -> Icons.Outlined.Air
+    FurnitureType.BASE_CABINET -> Icons.Outlined.Countertops
+    FurnitureType.CORNER_CABINET -> Icons.Outlined.Countertops
+    FurnitureType.WALL_CABINET -> Icons.Outlined.Storage
+    FurnitureType.PANTRY -> Icons.Outlined.Inventory2
+    FurnitureType.KITCHEN_ISLAND -> Icons.Outlined.Countertops
+    FurnitureType.BATHTUB -> Icons.Outlined.Bathtub
+    FurnitureType.SHOWER -> Icons.Outlined.Shower
+    FurnitureType.TOILET -> Icons.Outlined.Wc
+    FurnitureType.WASHBASIN -> Icons.Outlined.WaterDrop
+    FurnitureType.WASHING_MACHINE -> Icons.Outlined.LocalLaundryService
+    FurnitureType.BATH_CABINET -> Icons.Outlined.Storage
+    FurnitureType.SHOE_RACK -> Icons.Outlined.Inventory2
+    FurnitureType.COAT_RACK -> Icons.Outlined.Checkroom
+    FurnitureType.BENCH -> Icons.Outlined.Chair
+    FurnitureType.MIRROR -> Icons.Outlined.Flip
+    FurnitureType.CONSOLE -> Icons.Outlined.TableBar
+    FurnitureType.HALL_WARDROBE -> Icons.Outlined.Checkroom
+    FurnitureType.POUF -> Icons.Outlined.Circle
+    FurnitureType.RECLINER -> Icons.Outlined.Weekend
+    FurnitureType.PIANO -> Icons.Outlined.Piano
+    FurnitureType.AQUARIUM -> Icons.Outlined.Pets
+    FurnitureType.DAYBED -> Icons.Outlined.Weekend
+    FurnitureType.CHEST -> Icons.Outlined.Inventory2
+    FurnitureType.TALL_DRESSER -> Icons.Outlined.Storage
+    FurnitureType.KITCHEN_NOOK -> Icons.Outlined.TableRestaurant
+    FurnitureType.FRIDGE_LARGE -> Icons.Outlined.Kitchen
+    FurnitureType.OVEN_TOWER -> Icons.Outlined.Microwave
+    FurnitureType.TROLLEY -> Icons.Outlined.ShoppingCart
+    FurnitureType.SIDEBOARD -> Icons.Outlined.Storage
+    FurnitureType.CHINA_CABINET -> Icons.Outlined.Inventory2
+    FurnitureType.DINING_BENCH -> Icons.Outlined.Chair
+    FurnitureType.WINE_RACK -> Icons.Outlined.WineBar
+    FurnitureType.TEA_TROLLEY -> Icons.Outlined.ShoppingCart
+    FurnitureType.HIGH_CHAIR -> Icons.Outlined.ChildFriendly
+    FurnitureType.KIDS_BED -> Icons.Outlined.SingleBed
+    FurnitureType.BUNK_BED -> Icons.Outlined.Bed
+    FurnitureType.KIDS_DESK -> Icons.Outlined.Desk
+    FurnitureType.TOY_BOX -> Icons.Outlined.Inventory2
+    FurnitureType.TOY_SHELF -> Icons.Outlined.Storage
+    FurnitureType.PLAY_TENT -> Icons.Outlined.Home
+    FurnitureType.CHANGING_TABLE -> Icons.Outlined.ChildCare
+    FurnitureType.KIDS_WARDROBE -> Icons.Outlined.Checkroom
+    FurnitureType.OFFICE_DESK -> Icons.Outlined.Desk
+    FurnitureType.CORNER_DESK -> Icons.Outlined.Desk
+    FurnitureType.STANDING_DESK -> Icons.Outlined.Desk
+    FurnitureType.FILING_CABINET -> Icons.Outlined.Inventory2
+    FurnitureType.PRINTER_STAND -> Icons.Outlined.Print
+    FurnitureType.MEETING_TABLE -> Icons.Outlined.TableRestaurant
+    FurnitureType.WHITEBOARD -> Icons.Outlined.Dashboard
+    FurnitureType.COAT_STAND -> Icons.Outlined.Checkroom
+    FurnitureType.SHOE_BENCH -> Icons.Outlined.Chair
+    FurnitureType.UMBRELLA_STAND -> Icons.Outlined.BeachAccess
+    FurnitureType.BIDET -> Icons.Outlined.Wc
+    FurnitureType.DOUBLE_SINK -> Icons.Outlined.WaterDrop
+    FurnitureType.CORNER_BATH -> Icons.Outlined.Bathtub
+    FurnitureType.TOWEL_WARMER -> Icons.Outlined.WaterDrop
+    FurnitureType.LAUNDRY_BASKET -> Icons.Outlined.Delete
+    FurnitureType.CLOTHES_RAIL -> Icons.Outlined.Checkroom
+    FurnitureType.WARDROBE_SHELVES -> Icons.Outlined.Storage
+    FurnitureType.SHOE_SHELF -> Icons.Outlined.Inventory2
+    FurnitureType.DRAWER_ISLAND -> Icons.Outlined.Countertops
+    FurnitureType.IRONING_BOARD -> Icons.Outlined.Checkroom
+    FurnitureType.LOUNGER -> Icons.Outlined.Deck
+    FurnitureType.FOLDING_TABLE -> Icons.Outlined.TableBar
+    FurnitureType.FOLDING_CHAIR -> Icons.Outlined.Chair
+    FurnitureType.FLOWER_STAND -> Icons.Outlined.LocalFlorist
+    FurnitureType.STORAGE_BOX -> Icons.Outlined.Inventory2
+    FurnitureType.CLOTHES_DRYER -> Icons.Outlined.Checkroom
+    FurnitureType.HAMMOCK_CHAIR -> Icons.Outlined.Chair
+    FurnitureType.FLOOR_LAMP -> Icons.Outlined.Lightbulb
 }
 
 private fun iconForArchitectural(type: ArchitecturalElementType): ImageVector = when (type) {

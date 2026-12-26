@@ -9,6 +9,7 @@ import com.ibrohimapk3.roomplanner.domain.model.FurnitureCatalogItem
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureCategory
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureType
 import com.ibrohimapk3.roomplanner.domain.model.Room
+import com.ibrohimapk3.roomplanner.domain.model.RoomProfiles
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
@@ -23,11 +24,13 @@ object AiLayoutPrompt {
     private const val WINDOW_CLEAR_ZONE = 0.6
 
     /** Предметы, которые ИИ может выбирать сам, когда в комнате ещё нет мебели. */
-    fun catalogFor(roomType: FurnitureCategory): List<FurnitureCatalogItem> =
+    fun catalogFor(roomType: FurnitureCategory, includeModular: Boolean = false): List<FurnitureCatalogItem> =
         FurnitureCatalog.items.filter { item ->
             item.type != FurnitureType.TV &&
                 item.type != FurnitureType.CUSTOM_ITEM &&
-                (item.type.category == roomType || item.type.category == FurnitureCategory.OTHER)
+                // отдельные кухонные модули ИИ получает, только если пользователь сам собирает кухню из модулей
+                (includeModular || item.type !in AiAdditionPolicy.modularKitchen) &&
+                RoomProfiles.allows(roomType, item.type)
         }
 
     /** Какой тип комнаты вероятнее всего у пользователя, судя по мебели, которую он уже добавил. */
@@ -55,6 +58,13 @@ object AiLayoutPrompt {
         FurnitureCategory.LIVING_ROOM -> "гостиная"
         FurnitureCategory.BEDROOM -> "спальня"
         FurnitureCategory.KITCHEN -> "кухня"
+        FurnitureCategory.DINING_ROOM -> "столовая"
+        FurnitureCategory.KIDS_ROOM -> "детская"
+        FurnitureCategory.OFFICE -> "кабинет"
+        FurnitureCategory.BATHROOM -> "ванная"
+        FurnitureCategory.HALLWAY -> "прихожая"
+        FurnitureCategory.DRESSING_ROOM -> "гардеробная"
+        FurnitureCategory.BALCONY -> "балкон"
         FurnitureCategory.OTHER -> "универсальная комната"
     }
 
@@ -64,6 +74,7 @@ object AiLayoutPrompt {
         val area = GeometryEngine.calculateArea(room)
         val halfWall = room.wallThickness / 2.0
         val seats = AiWishes.parseSeats(wishes)
+        val modular = AiAdditionPolicy.hasModularKitchen(room.furniture)
         val needsSeats = seats != null && catalogFor(roomType).any { it.type == FurnitureType.CHAIR }
 
         appendLine("Ты — профессиональный дизайнер интерьеров. Предложи 3 РАЗНЫХ красивых и практичных варианта расстановки мебели в комнате.")
@@ -122,7 +133,7 @@ object AiLayoutPrompt {
         if (room.furniture.isNotEmpty()) {
             appendLine("ОБЯЗАТЕЛЬНЫЕ предметы пользователя. Он выбрал их сам: используй каждый, не заменяй другими и не убирай, размеры не меняй (одна запись в ответе на один предмет):")
             room.furniture.forEach { f ->
-                appendLine("- ${f.type.name} (${f.type.displayName}): ширина ${fmt(f.width)} м × глубина ${fmt(f.depth)} м, высота ${fmt(f.itemHeight)} м")
+                appendLine("- ${f.type.name} (${f.type.displayName}): ширина ${fmt(f.width)} м × глубина ${fmt(f.depth)} м, высота ${fmt(f.itemHeight)} м${hangingNote(f.elevation)}")
             }
             val extras = AiAdditionPolicy.candidates(room, roomType, seats)
             val extraLimit = AiAdditionPolicy.maxAdditions(area, seats)
@@ -138,14 +149,14 @@ object AiLayoutPrompt {
                         "Каждый вариант должен отличаться от других:"
                 )
                 extras.forEach { c ->
-                    appendLine("- ${c.type.name} (${c.type.displayName}): ширина ${fmt(c.defaultWidth)} м × глубина ${fmt(c.defaultDepth)} м, высота ${fmt(c.defaultHeight)} м")
+                    appendLine("- ${c.type.name} (${c.type.displayName}): ширина ${fmt(c.defaultWidth)} м × глубина ${fmt(c.defaultDepth)} м, высота ${fmt(c.defaultHeight)} м${hangingNote(c.defaultElevation)}")
                 }
             }
         } else {
             val limit = maxItemsFor(area)
             appendLine("Мебели в комнате пока нет. Сам выбери подходящий набор из каталога, не больше $limit предметов (несколько одинаковых — несколько записей):")
-            catalogFor(roomType).forEach { c ->
-                appendLine("- ${c.type.name} (${c.type.displayName}): ширина ${fmt(c.defaultWidth)} м × глубина ${fmt(c.defaultDepth)} м, высота ${fmt(c.defaultHeight)} м")
+            catalogFor(roomType, includeModular = modular).forEach { c ->
+                appendLine("- ${c.type.name} (${c.type.displayName}): ширина ${fmt(c.defaultWidth)} м × глубина ${fmt(c.defaultDepth)} м, высота ${fmt(c.defaultHeight)} м${hangingNote(c.defaultElevation)}")
             }
         }
         appendLine()
@@ -162,9 +173,11 @@ object AiLayoutPrompt {
         appendLine("2. Гостиная: диван спинкой к стене или как зонирующий элемент; ТВ-тумба напротив дивана на расстоянии 2–3.5 м и смотрит на него; журнальный столик перед диваном на 0.4–0.5 м; ковёр под столиком; кресла сбоку лицом к столику.")
         appendLine("3. Спальня: кровать изголовьем к стене, по бокам тумбочки (с боков кровати оставь проход); шкаф в углу или вдоль глухой стены; комод и стол — вдоль свободных стен.")
         appendLine("4. Кухня: гарнитур вдоль стены, холодильник у края гарнитура, обеденный стол с проходом не менее 0.8 м вокруг.")
-        appendLine("5. Используй симметрию и ось композиции, группируй предметы в зоны. Не ставь мебель «как попало».")
-        appendLine("6. Три варианта должны отличаться идеей (например: классическая у стен, свободная с зонированием, акцент у окна), а не просто сдвигом на несколько сантиметров.")
-        appendLine("7. Если комната маленькая — выбирай компактное расположение, но предметы пользователя и его пожелание важнее: их не убирай.")
+        appendLine("5. Особенности комнаты (${roomTypeName(roomType)}): ${roomHint(roomType)}")
+        appendLine("6. Кухня из отдельных модулей: плита и мойка в одну линию вдоль стены с нижними шкафами между ними, вытяжка строго над плитой. Предметы с подъёмом (навесные шкафы, вытяжка) висят над нижними и на плане могут занимать то же место.")
+        appendLine("7. Используй симметрию и ось композиции, группируй предметы в зоны. Не ставь мебель «как попало».")
+        appendLine("8. Три варианта должны отличаться идеей (например: классическая у стен, свободная с зонированием, акцент у окна), а не просто сдвигом на несколько сантиметров.")
+        appendLine("9. Если комната маленькая — выбирай компактное расположение, но предметы пользователя и его пожелание важнее: их не убирай.")
         appendLine()
 
         appendLine("ФОРМАТ ОТВЕТА")
@@ -181,6 +194,25 @@ object AiLayoutPrompt {
         )
         return distances.minBy { it.second }.first
     }
+
+    /** Короткий совет по расстановке для типа комнаты. */
+    fun roomHint(roomType: FurnitureCategory): String = when (roomType) {
+        FurnitureCategory.LIVING_ROOM -> "диван напротив ТВ или камина, вокруг журнального столика проход не уже 0.6 м."
+        FurnitureCategory.BEDROOM -> "изголовье кровати у стены, тумбочки по бокам, шкаф не мешает двери."
+        FurnitureCategory.KITCHEN -> "рабочий треугольник: мойка, плита и холодильник рядом, обеденная зона отдельно."
+        FurnitureCategory.DINING_ROOM -> "стол в центре, вокруг него не меньше 0.8 м свободно для стульев, буфет и сервант у стены."
+        FurnitureCategory.KIDS_ROOM -> "кровать подальше от двери, рабочий стол у окна, в центре свободное место для игр, острых углов в проходе нет."
+        FurnitureCategory.OFFICE -> "стол боком или лицом к окну, кресло с запасом 0.9 м позади, стеллажи у стены."
+        FurnitureCategory.BATHROOM -> "ванна или душ вдоль стены или в углу, унитаз и раковина рядом, перед сантехникой свободно не меньше 0.6 м."
+        FurnitureCategory.HALLWAY -> "обувница и вешалка у входа, зеркало на свободной стене, проход не уже 0.9 м."
+        FurnitureCategory.DRESSING_ROOM -> "хранение вдоль стен буквой П или Г, посередине проход не уже 0.9 м, зеркало на свободной стене."
+        FurnitureCategory.BALCONY -> "лёгкая мебель вдоль стены, проход к двери и окну свободен, цветы и ящики у края."
+        FurnitureCategory.OTHER -> "расставляй по назначению предметов."
+    }
+
+    /** Пометка для предметов, которые висят над полом (навесной шкаф, вытяжка). */
+    private fun hangingNote(elevation: Double): String =
+        if (elevation > 0.05) ", висит на высоте ${fmt(elevation)} м от пола" else ""
 
     private fun fmt(value: Double): String =
         String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.').ifEmpty { "0" }
