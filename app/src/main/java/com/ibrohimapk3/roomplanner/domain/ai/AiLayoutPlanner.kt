@@ -15,10 +15,15 @@ import kotlin.coroutines.cancellation.CancellationException
  */
 class AiLayoutPlanner(private val service: LayoutAiService) {
 
-    suspend fun plan(room: Room, roomType: FurnitureCategory, wishes: String): AiPlan {
-        val prompt = AiLayoutPrompt.build(room, roomType, wishes)
+    suspend fun plan(
+        room: Room,
+        roomType: FurnitureCategory,
+        wishes: String,
+        speed: AiSpeed = AiSpeed.BETTER
+    ): AiPlan {
+        val prompt = AiLayoutPrompt.build(room, roomType, wishes, speed.variants)
         val answer = try {
-            service.generate(prompt)
+            service.generate(prompt, speed)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

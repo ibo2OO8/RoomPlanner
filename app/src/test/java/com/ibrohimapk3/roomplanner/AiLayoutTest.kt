@@ -8,6 +8,7 @@ import com.ibrohimapk3.roomplanner.domain.ai.AiAdditionPolicy
 import com.ibrohimapk3.roomplanner.domain.ai.AiLayoutPrompt
 import com.ibrohimapk3.roomplanner.domain.ai.AiLayoutVariant
 import com.ibrohimapk3.roomplanner.domain.ai.AiSetCompleter
+import com.ibrohimapk3.roomplanner.domain.ai.AiSpeed
 import com.ibrohimapk3.roomplanner.domain.ai.AiWishes
 import com.ibrohimapk3.roomplanner.domain.ai.AiPlacedItem
 import com.ibrohimapk3.roomplanner.domain.ai.Facing
@@ -35,8 +36,10 @@ class AiLayoutTest {
 
     private class FakeService(private val answer: Result<String>) : LayoutAiService {
         var lastPrompt: String? = null
-        override suspend fun generate(prompt: String): Result<String> {
+        var lastSpeed: AiSpeed? = null
+        override suspend fun generate(prompt: String, speed: AiSpeed): Result<String> {
             lastPrompt = prompt
+            lastSpeed = speed
             return answer
         }
     }
@@ -461,5 +464,37 @@ class AiLayoutTest {
         val summary = AiLayoutPrompt.furnitureSummary(room)
         assertTrue(summary, summary.contains("Диван") && summary.contains("Стул ×2"))
         assertTrue(AiLayoutPrompt.build(room, FurnitureCategory.LIVING_ROOM, "").contains("Он выбрал их сам"))
+    }
+
+    // ---------- Скорость: «Быстро» / «Лучше» ----------
+
+    @Test
+    fun `fast mode tries the fast model first and better mode the strong ones`() {
+        val configured = "gemini-3.5-flash, gemini-3.5-flash-lite"
+        val fast = "gemini-3.5-flash-lite"
+        assertEquals(listOf("gemini-3.5-flash-lite", "gemini-3.5-flash"), AiSpeed.FAST.modelsFor(configured, fast))
+        assertEquals(listOf("gemini-3.5-flash", "gemini-3.5-flash-lite"), AiSpeed.BETTER.modelsFor(configured, fast))
+        // Если быстрая модель не задана, работает основной список
+        assertEquals(listOf("a", "b"), AiSpeed.FAST.modelsFor("a,b", ""))
+        // Если не задан основной список, остаётся только быстрая
+        assertEquals(listOf("lite"), AiSpeed.BETTER.modelsFor("", "lite"))
+    }
+
+    @Test
+    fun `fast mode waits less and asks for fewer variants`() {
+        assertTrue(AiSpeed.FAST.readTimeoutMs < AiSpeed.BETTER.readTimeoutMs)
+        assertTrue(AiSpeed.FAST.variants < AiSpeed.BETTER.variants)
+    }
+
+    @Test
+    fun `planner passes the chosen speed to the service and the prompt asks for matching variants count`() {
+        val service = FakeService(Result.success(goodAnswer))
+        runBlocking { AiLayoutPlanner(service).plan(livingRoom(), FurnitureCategory.LIVING_ROOM, "", AiSpeed.FAST) }
+        assertEquals(AiSpeed.FAST, service.lastSpeed)
+        assertTrue(service.lastPrompt!!.contains("Ровно 2 варианта"))
+
+        runBlocking { AiLayoutPlanner(service).plan(livingRoom(), FurnitureCategory.LIVING_ROOM, "") }
+        assertEquals(AiSpeed.BETTER, service.lastSpeed)
+        assertTrue(service.lastPrompt!!.contains("Ровно 3 варианта"))
     }
 }

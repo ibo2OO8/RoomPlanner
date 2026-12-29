@@ -530,6 +530,7 @@ fun RoomEditorScreen(
             state = ai,
             room = room,
             onRoomTypeSelected = viewModel::setAiRoomType,
+            onSpeedSelected = viewModel::setAiSpeed,
             onWishesChanged = viewModel::setAiWishes,
             onGenerate = viewModel::requestAiDesign,
             onApply = viewModel::applyAiVariant,

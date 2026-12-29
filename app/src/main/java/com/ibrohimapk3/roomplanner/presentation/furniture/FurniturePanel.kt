@@ -71,7 +71,6 @@ import androidx.compose.material.icons.outlined.ViewColumn
 import androidx.compose.material.icons.outlined.ViewStream
 import androidx.compose.material.icons.outlined.Weekend
 import androidx.compose.material.icons.outlined.Window
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -103,6 +102,9 @@ import com.ibrohimapk3.roomplanner.ui.theme.ArchSelectionTint
 import com.ibrohimapk3.roomplanner.ui.theme.ArchSurface
 import com.ibrohimapk3.roomplanner.ui.theme.ArchTextPrimary
 import com.ibrohimapk3.roomplanner.ui.theme.ArchTextSecondary
+
+/** Высота всех кнопок в строке выбора комнаты: типы комнат, «Авторасстановка» и «ИИ-дизайн» одного размера. */
+private val ChipRowHeight = 36.dp
 
 @Composable
 fun EditorBottomLibraryPanel(
@@ -161,43 +163,38 @@ fun EditorBottomLibraryPanel(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        // Все элементы строки (комнаты и кнопки действий) одного размера: одна высота, один шрифт
                         items(FurnitureCategory.entries) { category ->
                             ArchFilterChip(
                                 label = category.displayName,
                                 selected = category == selectedCategory,
                                 onClick = { onCategorySelected(category) },
-                                // тот же размер текста, что у кнопок «Авторасстановка» и «ИИ-дизайн»
-                                textStyle = MaterialTheme.typography.labelLarge
+                                textStyle = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.height(ChipRowHeight)
                             )
                         }
                         // Набор мебели для выбранной комнаты расставляется одной кнопкой
                         if (selectedCategory != FurnitureCategory.OTHER) {
                             item(key = "auto_arrange") {
-                                AssistChip(
+                                ArchFilterChip(
+                                    label = "Авторасстановка",
+                                    selected = false,
                                     onClick = { onAutoArrange(selectedCategory) },
-                                    label = { Text("Авторасстановка") },
-                                    leadingIcon = {
-                                        Icon(
-                                            Icons.Outlined.Tune,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
+                                    textStyle = MaterialTheme.typography.labelLarge,
+                                    leadingIcon = Icons.Outlined.Tune,
+                                    modifier = Modifier.height(ChipRowHeight)
                                 )
                             }
                         }
-                        // ИИ придумывает дизайн всей комнаты (3 варианта на выбор)
+                        // ИИ придумывает дизайн всей комнаты (варианты на выбор)
                         item(key = "ai_design") {
-                            AssistChip(
+                            ArchFilterChip(
+                                label = "ИИ-дизайн",
+                                selected = false,
                                 onClick = onAiDesign,
-                                label = { Text("ИИ-дизайн") },
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.Outlined.AutoAwesome,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
+                                textStyle = MaterialTheme.typography.labelLarge,
+                                leadingIcon = Icons.Outlined.AutoAwesome,
+                                modifier = Modifier.height(ChipRowHeight)
                             )
                         }
                     }

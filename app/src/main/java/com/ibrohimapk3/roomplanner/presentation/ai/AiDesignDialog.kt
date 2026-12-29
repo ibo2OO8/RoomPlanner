@@ -39,6 +39,7 @@ import com.ibrohimapk3.roomplanner.domain.model.FurnitureCategory
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureType
 import com.ibrohimapk3.roomplanner.domain.model.Room
 import com.ibrohimapk3.roomplanner.domain.ai.AiLayoutPrompt
+import com.ibrohimapk3.roomplanner.domain.ai.AiSpeed
 import com.ibrohimapk3.roomplanner.domain.ai.AppliedVariant
 import com.ibrohimapk3.roomplanner.presentation.room_editor.AiDesignUiState
 import kotlin.math.max
@@ -62,6 +63,7 @@ fun AiDesignDialog(
     state: AiDesignUiState,
     room: Room,
     onRoomTypeSelected: (FurnitureCategory) -> Unit,
+    onSpeedSelected: (AiSpeed) -> Unit,
     onWishesChanged: (String) -> Unit,
     onGenerate: () -> Unit,
     onApply: (Int) -> Unit,
@@ -125,6 +127,30 @@ fun AiDesignDialog(
                     }
                 }
 
+                // Скорость: быстрее или лучше
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        "Как создавать",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AiSpeed.entries.forEach { speed ->
+                            FilterChip(
+                                selected = state.speed == speed,
+                                onClick = { onSpeedSelected(speed) },
+                                enabled = !state.isLoading,
+                                label = { Text(speed.label) }
+                            )
+                        }
+                    }
+                    Text(
+                        state.speed.hint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
                 OutlinedTextField(
                     value = state.wishes,
                     onValueChange = onWishesChanged,
@@ -138,7 +164,7 @@ fun AiDesignDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
                         Spacer(Modifier.width(12.dp))
-                        Text("ИИ придумывает варианты…")
+                        Text(if (state.speed == AiSpeed.FAST) "ИИ придумывает варианты…" else "ИИ продумывает варианты, это может занять до минуты…")
                     }
                 } else {
                     state.notice?.let {

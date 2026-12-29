@@ -320,7 +320,8 @@ fun ArchFilterChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     useAccentSelection: Boolean = false,
-    textStyle: TextStyle = MaterialTheme.typography.labelMedium
+    textStyle: TextStyle = MaterialTheme.typography.labelMedium,
+    leadingIcon: ImageVector? = null
 ) {
     val bg = when {
         selected && useAccentSelection -> ArchSelectionTint
@@ -347,13 +348,24 @@ fun ArchFilterChip(
             .padding(horizontal = 12.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            style = textStyle,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = textColor,
-            maxLines = 1
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = textColor,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+            }
+            Text(
+                text = label,
+                style = textStyle,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                color = textColor,
+                maxLines = 1
+            )
+        }
     }
 }
 

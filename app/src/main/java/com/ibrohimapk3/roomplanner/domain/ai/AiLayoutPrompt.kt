@@ -68,7 +68,7 @@ object AiLayoutPrompt {
         FurnitureCategory.OTHER -> "универсальная комната"
     }
 
-    fun build(room: Room, roomType: FurnitureCategory, wishes: String): String = buildString {
+    fun build(room: Room, roomType: FurnitureCategory, wishes: String, variants: Int = 3): String = buildString {
         val points = GeometryEngine.toPoints(room.vertices)
         val bounds = GeometryMath.boundingBox(points)
         val area = GeometryEngine.calculateArea(room)
@@ -176,12 +176,12 @@ object AiLayoutPrompt {
         appendLine("5. Особенности комнаты (${roomTypeName(roomType)}): ${roomHint(roomType)}")
         appendLine("6. Кухня из отдельных модулей: плита и мойка в одну линию вдоль стены с нижними шкафами между ними, вытяжка строго над плитой. Предметы с подъёмом (навесные шкафы, вытяжка) висят над нижними и на плане могут занимать то же место.")
         appendLine("7. Используй симметрию и ось композиции, группируй предметы в зоны. Не ставь мебель «как попало».")
-        appendLine("8. Три варианта должны отличаться идеей (например: классическая у стен, свободная с зонированием, акцент у окна), а не просто сдвигом на несколько сантиметров.")
+        appendLine("8. Варианты должны отличаться идеей (например: классическая у стен, свободная с зонированием, акцент у окна), а не просто сдвигом на несколько сантиметров.")
         appendLine("9. Если комната маленькая — выбирай компактное расположение, но предметы пользователя и его пожелание важнее: их не убирай.")
         appendLine()
 
         appendLine("ФОРМАТ ОТВЕТА")
-        appendLine("Верни ТОЛЬКО корректный JSON без Markdown и пояснений. Ровно 3 варианта. Поле type — только имя из списка выше (например SOFA). Размеры предметов не указывай.")
+        appendLine("Верни ТОЛЬКО корректный JSON без Markdown и пояснений. Ровно $variants варианта. Поле type — только имя из списка выше (например SOFA). Размеры предметов не указывай.")
         appendLine("{\"layouts\":[{\"name\":\"Короткое название\",\"description\":\"1–2 предложения: чем красиво и удобно\",\"furniture\":[{\"type\":\"SOFA\",\"x\":2.5,\"y\":0.6,\"facing\":\"south\"}]}]}")
     }
 

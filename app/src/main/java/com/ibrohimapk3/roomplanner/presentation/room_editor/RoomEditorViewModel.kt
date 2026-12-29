@@ -23,6 +23,7 @@ import com.ibrohimapk3.roomplanner.domain.model.FurnitureCategory
 import com.ibrohimapk3.roomplanner.domain.model.FurnitureType
 import com.ibrohimapk3.roomplanner.domain.model.Room
 import com.ibrohimapk3.roomplanner.domain.ai.AiLayoutPlanner
+import com.ibrohimapk3.roomplanner.domain.ai.AiSpeed
 import com.ibrohimapk3.roomplanner.domain.ai.AiLayoutPrompt
 import com.ibrohimapk3.roomplanner.domain.ai.AppliedVariant
 import com.ibrohimapk3.roomplanner.domain.placement.AutoPlacer
@@ -121,6 +122,7 @@ data class AiDesignUiState(
     val wishes: String = "",
     val isLoading: Boolean = false,
     val hasRequested: Boolean = false,
+    val speed: AiSpeed = AiSpeed.BETTER,
     val variants: List<AppliedVariant> = emptyList(),
     val notice: String? = null
 )
@@ -306,13 +308,21 @@ class RoomEditorViewModel(
         val category = _uiState.value.room?.let { AiLayoutPrompt.dominantCategory(it) }
             ?: _uiState.value.selectedFurnitureCategory
                 .takeIf { it != FurnitureCategory.OTHER } ?: FurnitureCategory.LIVING_ROOM
-        _uiState.update { it.copy(aiDesign = AiDesignUiState(roomType = category)) }
+        _uiState.update { it.copy(aiDesign = AiDesignUiState(roomType = category, speed = lastAiSpeed)) }
     }
 
     fun closeAiDesign() {
         aiJob?.cancel()
         aiJob = null
         _uiState.update { it.copy(aiDesign = null) }
+    }
+
+    /** Выбранная скорость запоминается на время работы редактора, чтобы не выбирать её каждый раз. */
+    private var lastAiSpeed: AiSpeed = AiSpeed.BETTER
+
+    fun setAiSpeed(speed: AiSpeed) {
+        lastAiSpeed = speed
+        updateAiDesign { it.copy(speed = speed) }
     }
 
     fun setAiRoomType(category: FurnitureCategory) {
@@ -333,7 +343,7 @@ class RoomEditorViewModel(
         aiJob = viewModelScope.launch {
             val plan = try {
                 withContext(Dispatchers.Default) {
-                    layoutPlanner.plan(room, dialog.roomType, dialog.wishes)
+                    layoutPlanner.plan(room, dialog.roomType, dialog.wishes, dialog.speed)
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e

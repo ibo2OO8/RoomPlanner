@@ -84,5 +84,5 @@ data class AiPlan(
 
 /** Источник ответов ИИ. Возвращает текст ответа модели (ожидается JSON) или ошибку с понятным сообщением. */
 interface LayoutAiService {
-    suspend fun generate(prompt: String): Result<String>
+    suspend fun generate(prompt: String, speed: AiSpeed = AiSpeed.BETTER): Result<String>
 }

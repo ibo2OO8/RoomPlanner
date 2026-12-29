@@ -26,7 +26,8 @@ class AppContainer(context: Context) {
             GeminiLayoutService(
                 baseUrl = BuildConfig.AI_BASE_URL,
                 model = BuildConfig.AI_MODEL,
-                apiKey = BuildConfig.AI_API_KEY
+                apiKey = BuildConfig.AI_API_KEY,
+                fastModel = BuildConfig.AI_FAST_MODEL
             )
         )
     }

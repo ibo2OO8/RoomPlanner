@@ -1,5 +1,6 @@
 package com.ibrohimapk3.roomplanner.data.ai
 
+import com.ibrohimapk3.roomplanner.domain.ai.AiSpeed
 import com.ibrohimapk3.roomplanner.domain.ai.LayoutAiService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -16,24 +17,26 @@ import kotlin.coroutines.cancellation.CancellationException
  * @param baseUrl адрес API или вашего прокси, например https://generativelanguage.googleapis.com/v1beta;
  * @param model имя модели (проверьте актуальное в Google AI Studio). Можно перечислить несколько
  *        через запятую: если первая перегружена (503) или не найдена, пробуется следующая;
+ * @param fastModel быстрая лёгкая модель для режима «Быстро» (она же запасная в режиме «Лучше»);
  * @param apiKey ключ API. Для выпуска приложения лучше оставить пустым и направить [baseUrl] на свой
  *        прокси, который подставляет ключ на сервере: ключ внутри приложения можно извлечь.
  */
 class GeminiLayoutService(
     private val baseUrl: String,
     private val model: String,
-    private val apiKey: String
+    private val apiKey: String,
+    private val fastModel: String = ""
 ) : LayoutAiService {
 
-    override suspend fun generate(prompt: String): Result<String> = withContext(Dispatchers.IO) {
-        if (baseUrl.isBlank() || model.isBlank()) {
+    override suspend fun generate(prompt: String, speed: AiSpeed): Result<String> = withContext(Dispatchers.IO) {
+        if (baseUrl.isBlank() || (model.isBlank() && fastModel.isBlank())) {
             return@withContext Result.failure(IllegalStateException("ИИ не настроен (адрес или модель не заданы)"))
         }
         if (apiKey.isBlank() && baseUrl.contains("googleapis.com")) {
             return@withContext Result.failure(IllegalStateException("не задан ключ API (ai.apiKey в local.properties)"))
         }
         try {
-            Result.success(requestWithFallback(prompt))
+            Result.success(requestWithFallback(prompt, speed))
         } catch (e: CancellationException) {
             throw e
         } catch (e: UnknownHostException) {
@@ -43,14 +46,14 @@ class GeminiLayoutService(
         }
     }
 
-    private fun requestWithFallback(prompt: String): String {
-        val models = model.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+    private fun requestWithFallback(prompt: String, speed: AiSpeed): String {
+        val models = speed.modelsFor(model, fastModel)
         var last: IOException? = null
         for (name in models) {
             // Перегрузка (503/500) часто проходит сама: до трёх попыток на модель.
             for (attempt in 0 until 3) {
                 try {
-                    return request(prompt, name)
+                    return request(prompt, name, speed.readTimeoutMs)
                 } catch (e: SocketTimeoutException) {
                     // Модель слишком долго думает: не ждём ещё раз, пробуем следующую.
                     last = IOException("сервер ИИ слишком долго отвечает ($name)")
@@ -68,13 +71,13 @@ class GeminiLayoutService(
 
     private class HttpFailure(val code: Int, message: String) : IOException(message)
 
-    private fun request(prompt: String, model: String): String {
+    private fun request(prompt: String, model: String, readTimeoutMs: Int): String {
         val url = URL("${baseUrl.trimEnd('/')}/models/$model:generateContent")
         val connection = url.openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 15_000
-            connection.readTimeout = 45_000
+            connection.readTimeout = readTimeoutMs
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             if (apiKey.isNotBlank()) connection.setRequestProperty("x-goog-api-key", apiKey)
