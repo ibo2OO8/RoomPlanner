@@ -8,33 +8,27 @@ import com.ibrohimapk3.roomplanner.domain.render3d.FurnitureModelCatalog
 import com.ibrohimapk3.roomplanner.domain.render3d.FurnitureStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FurnitureModelCatalogTest {
 
     @Test
-    fun supportedFurnitureTypesResolveToBundledGlbPaths() {
-        val supported = listOf(
-            FurnitureType.SOFA, FurnitureType.CORNER_SOFA, FurnitureType.DAYBED,
-            FurnitureType.SINGLE_BED, FurnitureType.DOUBLE_BED, FurnitureType.BUNK_BED,
-            FurnitureType.CHAIR, FurnitureType.ROUND_TABLE, FurnitureType.REFRIGERATOR,
-            FurnitureType.STOVE, FurnitureType.SINK, FurnitureType.BATHTUB,
-            FurnitureType.TOILET, FurnitureType.WASHING_MACHINE, FurnitureType.PLANT
-        )
+    fun everyFurnitureTypeResolvesToARealisticGlbPath() {
+        assertEquals(FurnitureType.values().toSet(), FurnitureModelCatalog.supportedTypes())
 
-        supported.forEach { type ->
+        FurnitureType.values().forEach { type ->
             val spec = FurnitureModelCatalog.forType(type)
             assertNotNull("Missing model mapping for $type", spec)
-            assertEquals("models/", spec!!.asset.substringBeforeLast('/') + "/")
+            assertTrue(spec!!.asset.startsWith("models/realistic/"))
             assertEquals(".glb", spec.asset.substringAfterLast('.').let { ".$it" })
         }
     }
 
     @Test
-    fun unsupportedTypesUseFallbackInsteadOfInventingAModel() {
-        assertNull(FurnitureModelCatalog.forType(FurnitureType.KITCHEN_SET))
-        assertNull(FurnitureModelCatalog.forType(FurnitureType.CUSTOM_ITEM))
+    fun realisticModelPathsAreUniqueAndPresentForTheWholeCatalog() {
+        assertEquals(103, FurnitureModelCatalog.assetPaths().size)
+        assertTrue(FurnitureModelCatalog.assetPaths().all { it.startsWith("models/realistic/") })
     }
 
     @Test
@@ -56,7 +50,7 @@ class FurnitureModelCatalogTest {
         assertEquals(furniture.width, scale.x * spec.bounds.width, 1e-9)
         assertEquals(furniture.itemHeight, scale.y * spec.bounds.height, 1e-9)
         assertEquals(furniture.depth, scale.z * spec.bounds.depth, 1e-9)
-        assertEquals(150.0, spec.yawFor(furniture), 1e-9)
+        assertEquals(210.0, spec.yawFor(furniture), 1e-9)
     }
 
     @Test

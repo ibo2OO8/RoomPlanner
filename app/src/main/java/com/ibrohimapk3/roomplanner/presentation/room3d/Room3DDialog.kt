@@ -43,14 +43,16 @@ import com.ibrohimapk3.roomplanner.domain.render3d.RoomStyle
 import com.ibrohimapk3.roomplanner.domain.render3d.SceneBuilder
 import com.ibrohimapk3.roomplanner.domain.render3d.SceneRenderer
 import com.ibrohimapk3.roomplanner.domain.render3d.V3
-import io.github.sceneview.SceneStage
 import io.github.sceneview.SceneView
+import io.github.sceneview.SurfaceType
 import io.github.sceneview.math.Position
 import io.github.sceneview.math.Position2
 import io.github.sceneview.math.Rotation
 import io.github.sceneview.math.Scale
 import io.github.sceneview.math.Size
 import io.github.sceneview.rememberCameraManipulator
+import io.github.sceneview.rememberEnvironment
+import io.github.sceneview.rememberEnvironmentLoader
 import io.github.sceneview.rememberEngine
 import io.github.sceneview.rememberMaterialLoader
 import io.github.sceneview.rememberModelInstance
@@ -89,7 +91,7 @@ private fun Room3DContent(room: Room, style: RoomStyle, onClose: () -> Unit) {
     var detailed by remember(room.id) { mutableStateOf(true) }
     val minDistance = span * 0.6
     val maxDistance = span * 5.0 + 6.0
-    val background = MaterialTheme.colorScheme.surfaceVariant
+    val background = Color.White
     val outline = Color(0x33000000)
 
     Surface(modifier = Modifier.fillMaxSize(), color = background) {
@@ -129,16 +131,22 @@ private fun Room3DContent(room: Room, style: RoomStyle, onClose: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 IconButton(onClick = onClose) {
-                    Icon(Icons.Outlined.Close, contentDescription = "Закрыть")
+                    Icon(Icons.Outlined.Close, contentDescription = "Закрыть", tint = Color(0xFF252525))
                 }
                 Row {
-                    TextButton(onClick = { detailed = true }) { Text("Модели") }
-                    TextButton(onClick = { detailed = false }) { Text("Лёгкий") }
+                    TextButton(onClick = { detailed = !detailed }) {
+                        Text(
+                            text = if (detailed) "Лёгкий" else "Красивый 3D",
+                            color = Color(0xFF252525)
+                        )
+                    }
                     if (!detailed) {
                         TextButton(onClick = { camera = camera.copy(pitchDeg = OrbitCamera.MAX_PITCH) }) {
-                            Text("Сверху")
+                            Text("Сверху", color = Color(0xFF252525))
                         }
-                        TextButton(onClick = { camera = initialCamera }) { Text("Сброс") }
+                        TextButton(onClick = { camera = initialCamera }) {
+                            Text("Сброс", color = Color(0xFF252525))
+                        }
                     }
                 }
             }
@@ -146,7 +154,7 @@ private fun Room3DContent(room: Room, style: RoomStyle, onClose: () -> Unit) {
             Text(
                 text = if (detailed) "Детальные модели · тяните и щипайте для обзора" else "Canvas · тяните и щипайте для обзора",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = Color(0xFF444444),
                 modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
             )
         }
@@ -158,6 +166,8 @@ private fun FilamentRoomScene(room: Room, style: RoomStyle, orbitRadius: Float) 
     val engine = rememberEngine()
     val modelLoader = rememberModelLoader(engine)
     val materialLoader = rememberMaterialLoader(engine)
+    val environmentLoader = rememberEnvironmentLoader(engine)
+    val environment = rememberEnvironment(environmentLoader, isOpaque = false)
     val cameraManipulator = rememberCameraManipulator(orbitRadius = orbitRadius)
     val floorMaterial = remember(materialLoader, style.floorColor) {
         materialLoader.createColorInstance(Color(style.floorColor))
@@ -172,8 +182,11 @@ private fun FilamentRoomScene(room: Room, style: RoomStyle, orbitRadius: Float) 
         engine = engine,
         modelLoader = modelLoader,
         materialLoader = materialLoader,
+        environmentLoader = environmentLoader,
+        environment = environment,
         cameraManipulator = cameraManipulator,
-        stage = SceneStage.Studio
+        surfaceType = SurfaceType.TextureSurface,
+        isOpaque = false
     ) {
         ShapeNode(
             polygonPath = room.vertices.map { Position2(it.x.toFloat(), it.y.toFloat()) },
