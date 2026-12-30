@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class FurnitureModelCatalogTest {
 
@@ -64,5 +65,21 @@ class FurnitureModelCatalogTest {
         assertEquals(FurnitureMaterialRole.UPHOLSTERY, FurnitureMaterialRoles.fromMaterialName("Couch_Blue"))
         assertEquals(0xFF665544.toInt(), style.colorFor(FurnitureMaterialRoles.fromMaterialName("Wood_Light")))
         assertEquals(0xFF112233.toInt(), style.colorFor(FurnitureMaterialRoles.fromMaterialName("White")))
+    }
+
+    @Test
+    fun allCatalogAssetsExistAndNoUnusedGlbsRemain() {
+        val assetsDir = listOf(File("src/main/assets"), File("app/src/main/assets")).first { it.isDirectory }
+        val expected = FurnitureModelCatalog.assetPaths()
+        val missing = expected.filterNot { File(assetsDir, it).isFile }
+        assertTrue("Missing GLB assets: $missing", missing.isEmpty())
+
+        val modelsDir = File(assetsDir, "models")
+        val actual = modelsDir.walkTopDown()
+            .filter { it.isFile && it.extension.equals("glb", ignoreCase = true) }
+            .map { it.relativeTo(assetsDir).invariantSeparatorsPath }
+            .toSet()
+        val unused = actual - expected
+        assertTrue("Unused GLB assets found: $unused", unused.isEmpty())
     }
 }

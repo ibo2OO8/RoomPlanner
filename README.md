@@ -44,4 +44,4 @@ Android-приложение для проектирования комнаты:
 ## Технологии
 
 Kotlin, Jetpack Compose (Material 3), Navigation Compose, Room (SQLite), kotlinx.serialization.
-minSdk 26, targetSdk 36. Детальный 3D-просмотр использует SceneView/Filament и модели Quaternius под CC0. Исходный Compose Canvas остаётся доступным в 3D-окне как лёгкий режим. Источники и лицензии перечислены в [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md).
+minSdk 26, targetSdk 36. Детальный 3D-просмотр использует SceneView/Filament и оптимизированные GLB-модели Mint под CC0 (`models/realistic/`). Исходный Compose Canvas остаётся доступным в 3D-окне как лёгкий режим. Источники и лицензии перечислены в [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md) и [MODEL_ASSETS.md](MODEL_ASSETS.md).

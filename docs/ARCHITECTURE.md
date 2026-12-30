@@ -65,10 +65,11 @@ FurnitureCatalogItem(FurnitureType.SOFA, "Диван", 2.0, 0.9, 0.85, 0.0, 0xFF
 ### Рисование в 3D
 
 В окне 3D есть два режима. «Модели» использует SceneView/Filament и GLB-файлы из
-`app/src/main/assets/models/`; «Лёгкий» оставляет исходную отрисовку Compose Canvas
-(`SceneBuilder`, `FurnitureModels`, `SceneRenderer`) с камерой, срезом стен и сортировкой граней.
-Если для `FurnitureType` нет GLB или модель ещё загружается/не загрузилась, детальный режим
-рисует цветной запасной параллелепипед.
+`app/src/main/assets/models/realistic/` (загружаются асинхронно с индикатором прогресса и
+инстансированием одинаковых моделей через `loadInstancedModel`); «Лёгкий» оставляет исходную
+отрисовку Compose Canvas (`SceneBuilder`, `FurnitureModels`, `SceneRenderer`) с камерой, срезом
+стен и сортировкой граней. Если для `FurnitureType` нет GLB или модель ещё загружается/не
+загрузилась, детальный режим рисует цветной запасной параллелепипед.
 
 `FurnitureModelCatalog` сопоставляет тип мебели с моделью и нормализованными размерами её
 локального bounding box. Размеры GLB масштабируются независимо по ширине, высоте и глубине,

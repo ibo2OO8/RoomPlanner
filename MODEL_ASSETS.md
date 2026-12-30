@@ -13,3 +13,11 @@ collection](https://mint.gg/free-3d-models/collection/home-and-furniture) and th
 There are 103 detailed GLBs mapped across all 107 `FurnitureType` values. Types without a
 matching standalone source model share the closest recognizable model in the same room or
 furniture category.
+
+## Optimization
+
+The bundled GLBs are optimized with `tools/optimize-models` (textures 2048x2048 -> 512x512 JPEG,
+mesh simplified to about 4k triangles). Total size 148.8 MB -> 28.1 MB; GPU texture memory per
+model is about 4 MB instead of about 67 MB. Bounding boxes change by at most 1.2 cm, so the
+`boundsByModel` values in `FurnitureModelCatalog` stay valid. The original heavy files remain in
+git history (commit 4f49beb).
