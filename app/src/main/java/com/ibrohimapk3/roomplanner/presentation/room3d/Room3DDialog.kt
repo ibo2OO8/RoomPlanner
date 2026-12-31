@@ -98,8 +98,27 @@ private fun Room3DContent(room: Room, style: RoomStyle, onClose: () -> Unit) {
     val maxX = room.vertices.maxOfOrNull { it.x } ?: 1.0
     val minY = room.vertices.minOfOrNull { it.y } ?: 0.0
     val maxY = room.vertices.maxOfOrNull { it.y } ?: 1.0
-    val centerX = (minX + maxX) / 2.0
-    val centerY = (minY + maxY) / 2.0
+    val boundsCenterX = (minX + maxX) / 2.0
+    val boundsCenterY = (minY + maxY) / 2.0
+    val signedAreaTwice = room.vertices.indices.sumOf { index ->
+        val current = room.vertices[index]
+        val next = room.vertices[(index + 1) % room.vertices.size]
+        current.x * next.y - next.x * current.y
+    }
+    val centerX = if (kotlin.math.abs(signedAreaTwice) > 1e-9) {
+        room.vertices.indices.sumOf { index ->
+            val current = room.vertices[index]
+            val next = room.vertices[(index + 1) % room.vertices.size]
+            (current.x + next.x) * (current.x * next.y - next.x * current.y)
+        } / (3.0 * signedAreaTwice)
+    } else boundsCenterX
+    val centerY = if (kotlin.math.abs(signedAreaTwice) > 1e-9) {
+        room.vertices.indices.sumOf { index ->
+            val current = room.vertices[index]
+            val next = room.vertices[(index + 1) % room.vertices.size]
+            (current.y + next.y) * (current.x * next.y - next.x * current.y)
+        } / (3.0 * signedAreaTwice)
+    } else boundsCenterY
     val span = max(maxX - minX, maxY - minY).coerceAtLeast(1.0)
     val initialCamera = OrbitCamera(
         yawDeg = -60.0,
@@ -121,7 +140,8 @@ private fun Room3DContent(room: Room, style: RoomStyle, onClose: () -> Unit) {
                     room = room,
                     style = style,
                     orbitRadius = (span * 1.8 + 2.5).toFloat(),
-                    targetPosition = Position(centerX.toFloat(), 0.55f, -centerY.toFloat())
+                    roomCenterX = centerX.toFloat(),
+                    roomCenterY = centerY.toFloat()
                 )
             } else {
                 val path = remember { Path() }
@@ -196,7 +216,8 @@ private fun FilamentRoomScene(
     room: Room,
     style: RoomStyle,
     orbitRadius: Float,
-    targetPosition: Position
+    roomCenterX: Float,
+    roomCenterY: Float
 ) {
     val engine = rememberEngine()
     val modelLoader = rememberModelLoader(engine)
@@ -205,7 +226,7 @@ private fun FilamentRoomScene(
     val environment = rememberEnvironment(environmentLoader, isOpaque = false)
     val cameraManipulator = rememberCameraManipulator(
         orbitRadius = orbitRadius,
-        targetPosition = targetPosition
+        targetPosition = Position(0f, 0.55f, 0f)
     )
 
     // Кэшируем материалы по цвету и освобождаем их при закрытии 3D-окна
@@ -299,7 +320,9 @@ private fun FilamentRoomScene(
             isOpaque = false
         ) {
             ShapeNode(
-                polygonPath = room.vertices.map { Position2(it.x.toFloat(), it.y.toFloat()) },
+                polygonPath = room.vertices.map {
+                    Position2((it.x - roomCenterX).toFloat(), (it.y - roomCenterY).toFloat())
+                },
                 rotation = Rotation(x = -90f),
                 materialInstance = floorMaterial
             )
@@ -315,9 +338,9 @@ private fun FilamentRoomScene(
                 CubeNode(
                     size = Size(length, cutawayWallHeight, room.wallThickness.toFloat().coerceAtLeast(0.06f)),
                     position = Position(
-                        x = ((start.x + end.x) / 2).toFloat(),
+                        x = ((start.x + end.x) / 2 - roomCenterX).toFloat(),
                         y = cutawayWallHeight / 2,
-                        z = -((start.y + end.y) / 2).toFloat()
+                        z = (-((start.y + end.y) / 2) + roomCenterY).toFloat()
                     ),
                     rotation = Rotation(y = Math.toDegrees(atan2(dy, dx)).toFloat()),
                     materialInstance = wallMaterial
@@ -345,7 +368,11 @@ private fun FilamentRoomScene(
                     }
                     CubeNode(
                         size = Size(element.width.toFloat(), height, element.depth.toFloat().coerceAtLeast(0.08f)),
-                        position = Position(element.x.toFloat(), bottom + height / 2, -element.y.toFloat()),
+                        position = Position(
+                            element.x.toFloat() - roomCenterX,
+                            bottom + height / 2,
+                            -element.y.toFloat() + roomCenterY
+                        ),
                         // Совпадает со знаком поворота стен: +θ вращает +X в сторону -Z (+planY)
                         rotation = Rotation(y = element.rotation.toFloat()),
                         materialInstance = elementMaterial
@@ -362,9 +389,9 @@ private fun FilamentRoomScene(
                         val furnitureStyle = FurnitureStyle(furniture.colorHex.toInt())
                         Node(
                             position = Position(
-                                furniture.x.toFloat(),
+                                furniture.x.toFloat() - roomCenterX,
                                 furniture.elevation.toFloat(),
-                                -furniture.y.toFloat()
+                                -furniture.y.toFloat() + roomCenterY
                             ),
                             rotation = Rotation(y = spec.yawFor(furniture).toFloat()),
                             scale = Scale(scale.x.toFloat(), scale.y.toFloat(), scale.z.toFloat())
@@ -393,9 +420,9 @@ private fun FilamentRoomScene(
                                 furniture.depth.toFloat()
                             ),
                             position = Position(
-                                furniture.x.toFloat(),
+                                furniture.x.toFloat() - roomCenterX,
                                 (furniture.elevation + furniture.itemHeight / 2).toFloat(),
-                                -furniture.y.toFloat()
+                                -furniture.y.toFloat() + roomCenterY
                             ),
                             rotation = Rotation(y = furniture.rotation.toFloat()),
                             materialInstance = fallbackMaterial
