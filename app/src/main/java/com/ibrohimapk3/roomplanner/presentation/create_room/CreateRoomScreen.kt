@@ -92,6 +92,8 @@ fun CreateRoomScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
+
+
     Scaffold(
         containerColor = ArchBackground,
         topBar = {
